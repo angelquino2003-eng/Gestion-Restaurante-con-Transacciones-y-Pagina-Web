@@ -23,7 +23,22 @@ SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
 -- Vista: `v_incidentes_abiertos`
 -- ----------------------------------------------------------------------------
 DROP VIEW IF EXISTS `v_incidentes_abiertos`;
-CREATE OR REPLACE VIEW `v_incidentes_abiertos` AS select `i`.`id_incidente` AS `id_incidente`,`i`.`tipo` AS `tipo`,`i`.`fecha_incidente` AS `fecha_incidente`,`i`.`monto_perdida` AS `monto_perdida`,`i`.`estado` AS `estado`,`r`.`nombre` AS `reportado_por`,`inv`.`nombre` AS `empleado_involucrado`,`i`.`id_venta` AS `id_venta`,`i`.`id_caja` AS `id_caja`,`i`.`descripcion` AS `descripcion` from ((`incidente` `i` join `empleado` `r` on((`r`.`id_empleado` = `i`.`id_empleado_reporta`))) left join `empleado` `inv` on((`inv`.`id_empleado` = `i`.`id_empleado_involucrado`))) where (`i`.`estado` in ('reportado','en_investigacion'));
+CREATE OR REPLACE VIEW `v_incidentes_abiertos` AS 
+  select 
+  `i`.`id_incidente` AS `id_incidente`,
+  `i`.`tipo` AS `tipo`,
+  `i`.`fecha_incidente` AS `fecha_incidente`,
+  `i`.`monto_perdida` AS `monto_perdida`,
+  `i`.`estado` AS `estado`,
+  `r`.`nombre` AS `reportado_por`,
+  `inv`.`nombre` AS `empleado_involucrado`,
+  `i`.`id_venta` AS `id_venta`,
+  `i`.`id_caja` AS `id_caja`,
+  `i`.`descripcion` AS `descripcion` 
+  from ((`incidente` `i` 
+  join `empleado` `r` on((`r`.`id_empleado` = `i`.`id_empleado_reporta`))) 
+  left join `empleado` `inv` on((`inv`.`id_empleado` = `i`.`id_empleado_involucrado`))) 
+  where (`i`.`estado` in ('reportado','en_investigacion'));
 
 -- ----------------------------------------------------------------------------
 -- Vista: `v_mesas_libres`
