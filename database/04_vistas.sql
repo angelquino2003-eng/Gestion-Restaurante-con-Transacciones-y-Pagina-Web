@@ -23,37 +23,167 @@ SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
 -- Vista: `v_incidentes_abiertos`
 -- ----------------------------------------------------------------------------
 DROP VIEW IF EXISTS `v_incidentes_abiertos`;
-CREATE OR REPLACE VIEW `v_incidentes_abiertos` AS select `i`.`id_incidente` AS `id_incidente`,`i`.`tipo` AS `tipo`,`i`.`fecha_incidente` AS `fecha_incidente`,`i`.`monto_perdida` AS `monto_perdida`,`i`.`estado` AS `estado`,`r`.`nombre` AS `reportado_por`,`inv`.`nombre` AS `empleado_involucrado`,`i`.`id_venta` AS `id_venta`,`i`.`id_caja` AS `id_caja`,`i`.`descripcion` AS `descripcion` from ((`incidente` `i` join `empleado` `r` on((`r`.`id_empleado` = `i`.`id_empleado_reporta`))) left join `empleado` `inv` on((`inv`.`id_empleado` = `i`.`id_empleado_involucrado`))) where (`i`.`estado` in ('reportado','en_investigacion'));
+CREATE OR REPLACE VIEW `v_incidentes_abiertos` AS 
+  select 
+  `i`.`id_incidente` AS `id_incidente`,
+  `i`.`tipo` AS `tipo`,
+  `i`.`fecha_incidente` AS `fecha_incidente`,
+  `i`.`monto_perdida` AS `monto_perdida`,
+  `i`.`estado` AS `estado`,
+  `r`.`nombre` AS `reportado_por`,
+  `inv`.`nombre` AS `empleado_involucrado`,
+  `i`.`id_venta` AS `id_venta`,
+  `i`.`id_caja` AS `id_caja`,
+  `i`.`descripcion` AS `descripcion` 
+  from ((`incidente` `i` 
+  join `empleado` `r` on((`r`.`id_empleado` = `i`.`id_empleado_reporta`))) 
+  left join `empleado` `inv` on((`inv`.`id_empleado` = `i`.`id_empleado_involucrado`))) 
+  where (`i`.`estado` in ('reportado','en_investigacion'));
 
 -- ----------------------------------------------------------------------------
 -- Vista: `v_mesas_libres`
 -- ----------------------------------------------------------------------------
 DROP VIEW IF EXISTS `v_mesas_libres`;
-CREATE OR REPLACE VIEW `v_mesas_libres` AS select `mesa`.`id_mesa` AS `id_mesa`,`mesa`.`numero` AS `numero`,`mesa`.`capacidad` AS `capacidad` from `mesa` where (`mesa`.`estado` = 'libre');
+CREATE OR REPLACE VIEW `v_mesas_libres` AS 
+  select 
+  `mesa`.`id_mesa` AS `id_mesa`,
+  `mesa`.`numero` AS `numero`,
+  `mesa`.`capacidad` AS `capacidad` 
+  from `mesa` 
+  where (`mesa`.`estado` = 'libre');
 
 -- ----------------------------------------------------------------------------
 -- Vista: `v_pedidos_cocina`
 -- ----------------------------------------------------------------------------
-DROP VIEW IF EXISTS `v_pedidos_cocina`;
-CREATE OR REPLACE VIEW `v_pedidos_cocina` AS select `v`.`id_venta` AS `id_venta`,`v`.`tipo_venta` AS `tipo_venta`,`m`.`numero` AS `mesa`,`v`.`estado` AS `estado`,`v`.`fecha_venta` AS `fecha`,group_concat(concat(`dv`.`cantidad`,' x ',coalesce(`p`.`nombre`,concat(`c`.`nombre`,' [',(select group_concat(concat(`cp`.`cantidad`,' x ',`pp`.`nombre`) order by `pp`.`nombre` ASC separator ', ') from (`combo_producto` `cp` join `producto` `pp` on((`pp`.`id_producto` = `cp`.`id_producto`))) where (`cp`.`id_combo` = `c`.`id_combo`)),']')),if((`dv`.`observaciones` is null),'',concat(' (',`dv`.`observaciones`,')'))) order by `dv`.`id_detalle` ASC separator ' | ') AS `pedido` from (((((`venta` `v` join `detalle_venta` `dv` on((`dv`.`id_venta` = `v`.`id_venta`))) left join `producto` `p` on((`p`.`id_producto` = `dv`.`id_producto`))) left join `combo` `c` on((`c`.`id_combo` = `dv`.`id_combo`))) left join `mesa` `m` on((`m`.`id_mesa` = `v`.`id_mesa`))) left join `delivery` `d` on((`d`.`id_venta` = `v`.`id_venta`))) where ((`v`.`estado` in ('pendiente','en_proceso')) and ((`d`.`id_delivery` is null) or (`d`.`fecha_entrega_programada` <= curdate()))) group by `v`.`id_venta`,`v`.`tipo_venta`,`m`.`numero`,`v`.`estado`,`v`.`fecha_venta`;
+DROP VIEW IF EXISTS v_pedidos_cocina;
+
+CREATE OR REPLACE VIEW v_pedidos_cocina AS
+SELECT
+    v.id_venta,
+    v.tipo_venta,
+    m.numero AS mesa,
+    v.estado,
+    v.fecha_venta AS fecha,
+    GROUP_CONCAT(
+        CONCAT(
+            dv.cantidad,
+            ' x ',
+            COALESCE(
+                p.nombre,
+                CONCAT(
+                    c.nombre,
+                    ' [',
+                    (
+                        SELECT GROUP_CONCAT(
+                            CONCAT(cp.cantidad, ' x ', pp.nombre)
+                            ORDER BY pp.nombre ASC
+                            SEPARATOR ', '
+                        )
+                        FROM combo_producto cp
+                        JOIN producto pp
+                            ON pp.id_producto = cp.id_producto
+                        WHERE cp.id_combo = c.id_combo
+                    ),
+                    ']'
+                )
+            ),
+            IF(
+                dv.observaciones IS NULL,
+                '',
+                CONCAT(' (', dv.observaciones, ')')
+            )
+        )
+        ORDER BY dv.id_detalle ASC
+        SEPARATOR ' | '
+    ) AS pedido
+FROM venta v
+JOIN detalle_venta dv
+    ON dv.id_venta = v.id_venta
+LEFT JOIN producto p
+    ON p.id_producto = dv.id_producto
+LEFT JOIN combo c
+    ON c.id_combo = dv.id_combo
+LEFT JOIN mesa m
+    ON m.id_mesa = v.id_mesa
+LEFT JOIN delivery d
+    ON d.id_venta = v.id_venta
+WHERE v.estado IN ('pendiente', 'en_proceso')
+  AND (d.id_delivery IS NULL OR d.fecha_entrega_programada <= CURDATE())
+GROUP BY
+    v.id_venta,
+    v.tipo_venta,
+    m.numero,
+    v.estado,
+    v.fecha_venta;
+-- ----------------------------------------------------------------------------
+-- Vista: v_pedidos_listos
+-- ----------------------------------------------------------------------------
+DROP VIEW IF EXISTS v_pedidos_listos;
+
+CREATE OR REPLACE VIEW v_pedidos_listos AS
+SELECT
+    v.id_venta,
+    v.tipo_venta,
+    m.numero AS mesa,
+    e.nombre AS mesero,
+    v.hora_listo
+FROM venta v
+LEFT JOIN mesa m
+    ON m.id_mesa = v.id_mesa
+LEFT JOIN empleado e
+    ON e.id_empleado = v.id_empleado
+WHERE v.estado = 'listo';
 
 -- ----------------------------------------------------------------------------
--- Vista: `v_pedidos_listos`
+-- Vista: v_resumen_caja
 -- ----------------------------------------------------------------------------
-DROP VIEW IF EXISTS `v_pedidos_listos`;
-CREATE OR REPLACE VIEW `v_pedidos_listos` AS select `v`.`id_venta` AS `id_venta`,`v`.`tipo_venta` AS `tipo_venta`,`m`.`numero` AS `mesa`,`e`.`nombre` AS `mesero`,`v`.`hora_listo` AS `hora_listo` from ((`venta` `v` left join `mesa` `m` on((`m`.`id_mesa` = `v`.`id_mesa`))) left join `empleado` `e` on((`e`.`id_empleado` = `v`.`id_empleado`))) where (`v`.`estado` = 'listo');
+DROP VIEW IF EXISTS v_resumen_caja;
+
+CREATE OR REPLACE VIEW v_resumen_caja AS
+SELECT
+    c.id_caja,
+    e.nombre AS cajero,
+    c.estado,
+    c.fecha_apertura,
+    c.fecha_cierre,
+    c.monto_inicial,
+    COALESCE(
+        (
+            SELECT SUM(p.monto)
+            FROM pago p
+            JOIN metodo_pago mp
+                ON mp.id_metodo = p.id_metodo
+            WHERE p.id_caja = c.id_caja
+              AND p.estado = 'confirmado'
+              AND mp.es_efectivo = 1
+        ),
+        0
+    ) AS efectivo_cobrado,
+    c.monto_esperado,
+    c.monto_final,
+    c.diferencia
+FROM caja c
+JOIN empleado e
+    ON e.id_empleado = c.id_empleado;
 
 -- ----------------------------------------------------------------------------
--- Vista: `v_resumen_caja`
+-- Vista: v_ventas_diarias
 -- ----------------------------------------------------------------------------
-DROP VIEW IF EXISTS `v_resumen_caja`;
-CREATE OR REPLACE VIEW `v_resumen_caja` AS select `c`.`id_caja` AS `id_caja`,`e`.`nombre` AS `cajero`,`c`.`estado` AS `estado`,`c`.`fecha_apertura` AS `fecha_apertura`,`c`.`fecha_cierre` AS `fecha_cierre`,`c`.`monto_inicial` AS `monto_inicial`,coalesce((select sum(`p`.`monto`) from (`pago` `p` join `metodo_pago` `mp` on((`mp`.`id_metodo` = `p`.`id_metodo`))) where ((`p`.`id_caja` = `c`.`id_caja`) and (`p`.`estado` = 'confirmado') and (`mp`.`es_efectivo` = 1))),0) AS `efectivo_cobrado`,`c`.`monto_esperado` AS `monto_esperado`,`c`.`monto_final` AS `monto_final`,`c`.`diferencia` AS `diferencia` from (`caja` `c` join `empleado` `e` on((`e`.`id_empleado` = `c`.`id_empleado`)));
+DROP VIEW IF EXISTS v_ventas_diarias;
 
--- ----------------------------------------------------------------------------
--- Vista: `v_ventas_diarias`
--- ----------------------------------------------------------------------------
-DROP VIEW IF EXISTS `v_ventas_diarias`;
-CREATE OR REPLACE VIEW `v_ventas_diarias` AS select cast(`venta`.`fecha_venta` as date) AS `dia`,`venta`.`tipo_venta` AS `tipo_venta`,count(0) AS `num_ventas`,sum(`venta`.`base_imponible`) AS `base_imponible`,sum(`venta`.`igv`) AS `igv`,sum(`venta`.`total`) AS `total` from `venta` where (`venta`.`estado` = 'finalizada') group by cast(`venta`.`fecha_venta` as date),`venta`.`tipo_venta`;
+CREATE OR REPLACE VIEW v_ventas_diarias AS
+SELECT
+    CAST(fecha_venta AS DATE) AS dia,
+    tipo_venta,
+    COUNT(*) AS num_ventas,
+    SUM(base_imponible) AS base_imponible,
+    SUM(igv) AS igv,
+    SUM(total) AS total
+FROM venta
+WHERE estado = 'finalizada'
+GROUP BY
+    CAST(fecha_venta AS DATE),
+    tipo_venta;
 
 SET SQL_MODE=@OLD_SQL_MODE;
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
