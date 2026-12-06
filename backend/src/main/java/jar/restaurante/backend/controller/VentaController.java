@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -41,6 +42,12 @@ public class VentaController {
             "en_proceso",
             "listo",
             "entregado",
+            "finalizada",
+            "cancelado",
+            "perdida"
+    );
+
+    private static final Set<String> ESTADOS_TERMINALES = Set.of(
             "finalizada",
             "cancelado",
             "perdida"
@@ -225,7 +232,9 @@ public class VentaController {
     @Transactional
     public VentaResponseDTO cambiarEstadoVenta(
             @PathVariable Integer id,
-            @RequestBody CambioEstadoVentaRequestDTO request) {
+            @RequestBody CambioEstadoVentaRequestDTO request,
+            Authentication authentication) {
+
         if (request == null || request.getEstado() == null || request.getEstado().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El campo estado es obligatorio");
         }
@@ -242,11 +251,20 @@ public class VentaController {
         String estadoActual = venta.getEstado() != null
                 ? venta.getEstado().trim().toLowerCase()
                 : "";
-        if ("finalizada".equals(estadoActual) || "cancelado".equals(estadoActual)) {
+
+        if (ESTADOS_TERMINALES.contains(estadoActual)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "No se puede cambiar el estado de una venta ya '" + estadoActual + "'");
         }
+
+        if (estadoActual.equals(nuevoEstado)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La venta ya se encuentra en estado '" + estadoActual + "'");
+        }
+
+        validarTransicionPorRol(authentication, venta, estadoActual, nuevoEstado);
 
         String motivoCancelacion = request.getMotivoCancelacion() != null
                 ? request.getMotivoCancelacion().trim()
@@ -272,6 +290,65 @@ public class VentaController {
         }
 
         return toResponseDTO(actualizada);
+    }
+
+    private void validarTransicionPorRol(
+            Authentication auth,
+            Venta venta,
+            String estadoActual,
+            String nuevoEstado) {
+
+        if (tieneRol(auth, "ROLE_ADMIN") || tieneRol(auth, "ROLE_GERENTE")) {
+            return;
+        }
+
+        String tipoVenta = venta.getTipoVenta() != null
+                ? venta.getTipoVenta().trim().toLowerCase()
+                : "";
+
+        if (tieneRol(auth, "ROLE_MESERO")) {
+            boolean ok = "presencial".equals(tipoVenta)
+                    && "listo".equals(estadoActual)
+                    && "entregado".equals(nuevoEstado);
+            if (!ok) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Mesero solo puede marcar pedidos presenciales de 'listo' a 'entregado'");
+            }
+            return;
+        }
+
+        if (tieneRol(auth, "ROLE_REPARTIDOR")) {
+            boolean ok = "delivery".equals(tipoVenta)
+                    && "listo".equals(estadoActual)
+                    && "entregado".equals(nuevoEstado);
+            if (!ok) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Repartidor solo puede marcar pedidos delivery de 'listo' a 'entregado'");
+            }
+            return;
+        }
+
+        if (tieneRol(auth, "ROLE_CAJERA")) {
+            boolean ok = ("pendiente_pago".equals(estadoActual) && ("pendiente".equals(nuevoEstado) || "cancelado".equals(nuevoEstado)))
+                    || ("pendiente".equals(estadoActual) && "cancelado".equals(nuevoEstado))
+                    || ("listo".equals(estadoActual) && "entregado".equals(nuevoEstado))
+                    || ("entregado".equals(estadoActual) && "finalizada".equals(nuevoEstado));
+            if (!ok) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Cajera no tiene permiso para cambiar de '" + estadoActual + "' a '" + nuevoEstado + "'");
+            }
+            return;
+        }
+
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Rol no autorizado para cambiar el estado de la venta");
+    }
+
+    private boolean tieneRol(Authentication auth, String role) {
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> role.equals(a.getAuthority()));
     }
 
     private void validarExisteRegistro(String tabla, String columnaId, Integer id, String mensajeNotFound) {
