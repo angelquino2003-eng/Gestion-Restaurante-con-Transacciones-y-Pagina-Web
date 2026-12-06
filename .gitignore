@@ -29,7 +29,6 @@ pnpm-debug.log*
 #agents
 .agents/
 
-
 #python backend
 
 venv/
@@ -48,3 +47,7 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+
+backend/target/
+**/application-local.properties
+**/application.properties
