@@ -1,0 +1,10 @@
+# Copia este archivo como "application-local.properties" en esta misma carpeta
+# y coloca tu usuario y contraseña locales de MySQL.
+
+spring.datasource.url=jdbc:mysql://localhost:3306/restaurante_ventas_v2?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Lima
+spring.datasource.username=root
+spring.datasource.password=TU_CONTRASENA_MYSQL
+spring.jpa.show-sql=true
+
+# Clave de ejemplo para desarrollo local (64 caracteres alfanuméricos, compatible con UTF-8 y Base64)
+app.jwt.secret=ClaveDeEjemploParaDesarrolloLocalCambiarEnProduccion1234567890AB
