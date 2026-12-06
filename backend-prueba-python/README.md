@@ -12,7 +12,7 @@ API REST en **Python + FastAPI** que conecta el frontend Astro con la base de da
 ### 1. Configurar variables de entorno
 
 ```bash
-cd backend
+cd backend-prueba-python
 copy .env.example .env
 ```
 
