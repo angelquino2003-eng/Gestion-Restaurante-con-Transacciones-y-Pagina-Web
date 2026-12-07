@@ -30,7 +30,33 @@ const navItems = [
           </a>
         ))
       }
-      <a href="/" style="margin-left: 12px; color: var(--gold);">Ir a Tienda</a>
+      <a href="/" style="color: var(--gold);">Ir a Tienda</a>
     </nav>
+
+    <div class="header-right" style="gap: 12px;">
+      <span id="panel-user" style="font-size: 0.82rem; color: var(--ink-soft);"></span>
+      <button
+        id="logout-btn"
+        type="button"
+        style="border: 1px solid var(--line); background: var(--white); color: var(--ink); padding: 6px 12px; border-radius: 4px; font-size: 0.8rem; font-weight: 600; cursor: pointer;"
+      >
+        Salir
+      </button>
+    </div>
   </div>
 </header>
+
+<script>
+  import { clearSession, getSession } from '../services/api';
+
+  const userEl = document.getElementById('panel-user');
+  const session = getSession();
+  if (userEl && session) {
+    userEl.textContent = `${session.username} (${session.rol})`;
+  }
+
+  document.getElementById('logout-btn')?.addEventListener('click', () => {
+    clearSession();
+    window.location.href = '/login';
+  });
+</script>

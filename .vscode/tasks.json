@@ -1,0 +1,36 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Maven Wrapper: compile backend",
+			"type": "shell",
+			"command": "Set-Location backend; .\\mvnw.cmd compile",
+			"group": "build",
+			"problemMatcher": []
+		},
+		{
+			"label": "Resolve backend runtime classpath",
+			"type": "shell",
+			"command": "Set-Location backend; .\\mvnw.cmd dependency:build-classpath \"-Dmdep.outputFile=target\\classpath.txt\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Print backend runtime classpath",
+			"type": "shell",
+			"command": "Set-Location backend; .\\mvnw.cmd dependency:build-classpath",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Copy backend runtime dependencies",
+			"type": "shell",
+			"command": "Set-Location backend; .\\mvnw.cmd dependency:copy-dependencies",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

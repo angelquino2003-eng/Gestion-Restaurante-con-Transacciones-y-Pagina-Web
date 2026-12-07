@@ -1,4 +1,8 @@
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+frontend/.vscode/
 .idea/
 
 # build output

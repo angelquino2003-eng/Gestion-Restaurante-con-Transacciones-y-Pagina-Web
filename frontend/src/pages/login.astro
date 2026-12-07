@@ -17,7 +17,7 @@ import LayoutPublic from '../layouts/LayoutPublic.astro';
             id="username"
             type="text"
             required
-            placeholder="ej. carlos"
+            placeholder="ej. admin.sistema"
             autocomplete="username"
           />
         </div>
@@ -49,18 +49,23 @@ import LayoutPublic from '../layouts/LayoutPublic.astro';
 </LayoutPublic>
 
 <script>
+  import { login } from '../services/api';
+
   const ROL_DESTINO: Record<string, string> = {
-    mesero: '/panel/mesero',
-    cajero: '/panel/caja',
-    cocina: '/panel/cocina',
-    admin: '/panel/mesero',
+    ADMIN: '/panel/mesero',
+    GERENTE: '/panel/mesero',
+    MESERO: '/panel/mesero',
+    COCINA: '/panel/cocina',
+    CAJERA: '/panel/caja',
+    REPARTIDOR: '/panel/mesero',
+    CLIENTE: '/',
   };
 
   document.getElementById('login-form')!.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('login-btn') as HTMLButtonElement;
     const error = document.getElementById('login-error') as HTMLElement;
-    const usuario = (document.getElementById('username') as HTMLInputElement).value.trim();
+    const username = (document.getElementById('username') as HTMLInputElement).value.trim();
     const password = (document.getElementById('password') as HTMLInputElement).value;
 
     btn.disabled = true;
@@ -68,25 +73,10 @@ import LayoutPublic from '../layouts/LayoutPublic.astro';
     error.hidden = true;
 
     try {
-      const res = await fetch('http://localhost:8000/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usuario, password }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.detail ?? 'Credenciales incorrectas');
-      }
-
-      const { token, rol, nombre } = await res.json();
-      localStorage.setItem('token', token);
-      localStorage.setItem('rol', rol);
-      localStorage.setItem('nombre', nombre);
-
-      window.location.href = ROL_DESTINO[rol] ?? '/';
+      const data = await login(username, password);
+      window.location.href = ROL_DESTINO[data.rol] ?? '/';
     } catch (err: any) {
-      error.textContent = err.message;
+      error.textContent = err?.message || 'Credenciales incorrectas';
       error.hidden = false;
       btn.disabled = false;
       btn.textContent = 'Iniciar Sesión';

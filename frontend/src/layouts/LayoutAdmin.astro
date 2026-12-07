@@ -27,6 +27,15 @@ const { title } = Astro.props;
   </body>
 </html>
 
+<script>
+  import { getSession } from '../services/api';
+
+  const session = getSession();
+  if (!session || session.rol === 'CLIENTE') {
+    window.location.href = '/login';
+  }
+</script>
+
 <style>
   .site-body {
     min-height: 100vh;
