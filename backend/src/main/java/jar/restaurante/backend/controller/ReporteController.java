@@ -1,6 +1,7 @@
 package jar.restaurante.backend.controller;
 
 import jar.restaurante.backend.dto.IncidenteAbiertoDTO;
+import jar.restaurante.backend.dto.OperacionActualReporteDTO;
 import jar.restaurante.backend.dto.ResumenCajaDTO;
 import jar.restaurante.backend.dto.VentaDiariaDTO;
 import jar.restaurante.backend.service.VistasService;
@@ -39,5 +40,10 @@ public class ReporteController {
     @GetMapping("/incidentes-abiertos")
     public List<IncidenteAbiertoDTO> incidentesAbiertos() {
         return vistasService.listarIncidentesAbiertos();
+    }
+
+    @GetMapping("/operacion-actual")
+    public OperacionActualReporteDTO operacionActual() {
+        return vistasService.obtenerOperacionActual();
     }
 }

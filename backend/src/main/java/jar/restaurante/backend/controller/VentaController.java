@@ -6,14 +6,18 @@ import jar.restaurante.backend.dto.DetalleVentaRequestDTO;
 import jar.restaurante.backend.dto.DetalleVentaResponseDTO;
 import jar.restaurante.backend.dto.VentaRequestDTO;
 import jar.restaurante.backend.dto.VentaResponseDTO;
+import jar.restaurante.backend.entity.Cliente;
 import jar.restaurante.backend.entity.Combo;
 import jar.restaurante.backend.entity.DetalleVenta;
 import jar.restaurante.backend.entity.Mesa;
 import jar.restaurante.backend.entity.Producto;
+import jar.restaurante.backend.entity.Usuario;
 import jar.restaurante.backend.entity.Venta;
+import jar.restaurante.backend.repository.ClienteRepository;
 import jar.restaurante.backend.repository.ComboRepository;
 import jar.restaurante.backend.repository.MesaRepository;
 import jar.restaurante.backend.repository.ProductoRepository;
+import jar.restaurante.backend.repository.UsuarioRepository;
 import jar.restaurante.backend.repository.VentaRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -57,6 +61,8 @@ public class VentaController {
     private final MesaRepository mesaRepository;
     private final ProductoRepository productoRepository;
     private final ComboRepository comboRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final ClienteRepository clienteRepository;
     private final EntityManager entityManager;
 
     public VentaController(
@@ -64,18 +70,31 @@ public class VentaController {
             MesaRepository mesaRepository,
             ProductoRepository productoRepository,
             ComboRepository comboRepository,
+            UsuarioRepository usuarioRepository,
+            ClienteRepository clienteRepository,
             EntityManager entityManager) {
         this.ventaRepository = ventaRepository;
         this.mesaRepository = mesaRepository;
         this.productoRepository = productoRepository;
         this.comboRepository = comboRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.clienteRepository = clienteRepository;
         this.entityManager = entityManager;
     }
 
     @GetMapping
     @Transactional(readOnly = true)
-    public List<VentaResponseDTO> listarVentas() {
-        List<Venta> ventas = ventaRepository.findAllWithDetalles();
+    public List<VentaResponseDTO> listarVentas(Authentication authentication) {
+        List<Venta> ventas;
+        if (esSoloCliente(authentication)) {
+            Integer idCliente = resolverIdClienteAutenticado(authentication);
+            ventas = ventaRepository.findAllWithDetalles().stream()
+                    .filter(v -> idCliente.equals(v.getIdCliente()))
+                    .toList();
+        } else {
+            ventas = ventaRepository.findAllWithDetalles();
+        }
+
         List<VentaResponseDTO> resultado = new ArrayList<>();
         for (Venta venta : ventas) {
             resultado.add(toResponseDTO(venta));
@@ -85,22 +104,33 @@ public class VentaController {
 
     @GetMapping("/{id}")
     @Transactional(readOnly = true)
-    public VentaResponseDTO obtenerVentaPorId(@PathVariable Integer id) {
+    public VentaResponseDTO obtenerVentaPorId(@PathVariable Integer id, Authentication authentication) {
         Venta venta = ventaRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venta no encontrada: " + id));
+
+        if (esSoloCliente(authentication)) {
+            Integer idCliente = resolverIdClienteAutenticado(authentication);
+            if (!idCliente.equals(venta.getIdCliente())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "No tienes permiso para consultar esta venta");
+            }
+        }
+
         return toResponseDTO(venta);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    public VentaResponseDTO crearVenta(@RequestBody VentaRequestDTO request) {
+    public VentaResponseDTO crearVenta(@RequestBody VentaRequestDTO request, Authentication authentication) {
         if (request == null || request.getDetalles() == null || request.getDetalles().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La venta debe contener al menos un detalle");
         }
 
+        boolean esCliente = esSoloCliente(authentication);
+
         String tipoVenta = (request.getTipoVenta() == null || request.getTipoVenta().isBlank())
-                ? "presencial"
+                ? (esCliente ? "delivery" : "presencial")
                 : request.getTipoVenta().trim().toLowerCase();
 
         if (!"presencial".equals(tipoVenta) && !"delivery".equals(tipoVenta)) {
@@ -108,11 +138,19 @@ public class VentaController {
                     HttpStatus.BAD_REQUEST, "tipoVenta debe ser 'presencial' o 'delivery'");
         }
 
-        BigDecimal descuento = request.getDescuento() != null ? request.getDescuento() : BigDecimal.ZERO;
+        if (esCliente && !"delivery".equals(tipoVenta)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Un cliente web solo puede crear pedidos de tipo 'delivery'");
+        }
+
+        BigDecimal descuento = esCliente
+                ? BigDecimal.ZERO
+                : (request.getDescuento() != null ? request.getDescuento() : BigDecimal.ZERO);
+
         if (descuento.compareTo(BigDecimal.ZERO) < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El descuento no puede ser negativo");
         }
-        if (descuento.compareTo(BigDecimal.ZERO) > 0
+        if (!esCliente && descuento.compareTo(BigDecimal.ZERO) > 0
                 && (request.getMotivoDescuento() == null || request.getMotivoDescuento().isBlank())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "motivoDescuento es obligatorio cuando descuento es mayor a 0");
@@ -121,9 +159,12 @@ public class VentaController {
         Venta venta = new Venta();
         venta.setTipoVenta(tipoVenta);
 
-        String estadoInicial = (request.getEstado() == null || request.getEstado().isBlank())
+        String estadoInicial = esCliente
                 ? "pendiente"
-                : request.getEstado().trim();
+                : ((request.getEstado() == null || request.getEstado().isBlank())
+                        ? "pendiente"
+                        : request.getEstado().trim());
+
         if ("cancelado".equalsIgnoreCase(estadoInicial)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "No se puede crear una venta directamente en estado 'cancelado'");
@@ -148,16 +189,27 @@ public class VentaController {
             venta.setIdCaja(request.getIdCaja());
             venta.setCostoDelivery(BigDecimal.ZERO);
         } else {
-            if (request.getIdCliente() == null) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Una venta 'delivery' requiere idCliente");
+            Integer idClienteEfectivo;
+            if (esCliente) {
+                idClienteEfectivo = resolverIdClienteAutenticado(authentication);
+                if (request.getIdCliente() != null && !idClienteEfectivo.equals(request.getIdCliente())) {
+                    throw new ResponseStatusException(
+                            HttpStatus.FORBIDDEN, "No puedes registrar pedidos a nombre de otro cliente");
+                }
+            } else {
+                if (request.getIdCliente() == null) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, "Una venta 'delivery' requiere idCliente");
+                }
+                idClienteEfectivo = request.getIdCliente();
             }
+
             if (request.getIdMesa() != null) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST, "Una venta 'delivery' no debe incluir idMesa");
             }
 
-            validarExisteRegistro("cliente", "id_cliente", request.getIdCliente(), "Cliente no encontrado");
+            validarExisteRegistro("cliente", "id_cliente", idClienteEfectivo, "Cliente no encontrado");
 
             BigDecimal costoDelivery = request.getCostoDelivery() != null
                     ? request.getCostoDelivery()
@@ -167,7 +219,7 @@ public class VentaController {
                         HttpStatus.BAD_REQUEST, "costoDelivery no puede ser negativo");
             }
 
-            venta.setIdCliente(request.getIdCliente());
+            venta.setIdCliente(idClienteEfectivo);
             venta.setCostoDelivery(costoDelivery);
         }
 
@@ -175,10 +227,6 @@ public class VentaController {
         for (DetalleVentaRequestDTO detReq : request.getDetalles()) {
             if (detReq.getCantidad() == null || detReq.getCantidad() <= 0) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La cantidad debe ser mayor a 0");
-            }
-            if (detReq.getPrecioUnitario() == null || detReq.getPrecioUnitario().compareTo(BigDecimal.ZERO) < 0) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "El precio unitario no puede ser nulo ni negativo");
             }
 
             boolean tieneProducto = detReq.getIdProducto() != null;
@@ -189,24 +237,36 @@ public class VentaController {
                         "Cada detalle debe especificar exactamente idProducto o idCombo");
             }
 
-            BigDecimal linea = detReq.getPrecioUnitario().multiply(BigDecimal.valueOf(detReq.getCantidad()));
-            subtotalCalculado = subtotalCalculado.add(linea);
-
+            BigDecimal precioUnitarioEfectivo;
             DetalleVenta detalle = new DetalleVenta();
             detalle.setCantidad(detReq.getCantidad());
-            detalle.setPrecioUnitario(detReq.getPrecioUnitario());
 
             if (tieneProducto) {
                 Producto producto = productoRepository.findById(detReq.getIdProducto())
                         .orElseThrow(() -> new ResponseStatusException(
                                 HttpStatus.NOT_FOUND, "Producto no encontrado: " + detReq.getIdProducto()));
+                precioUnitarioEfectivo = esCliente
+                        ? producto.getPrecio()
+                        : (detReq.getPrecioUnitario() != null ? detReq.getPrecioUnitario() : producto.getPrecio());
                 detalle.setProducto(producto);
             } else {
                 Combo combo = comboRepository.findById(detReq.getIdCombo())
                         .orElseThrow(() -> new ResponseStatusException(
                                 HttpStatus.NOT_FOUND, "Combo no encontrado: " + detReq.getIdCombo()));
+                precioUnitarioEfectivo = esCliente
+                        ? combo.getPrecio()
+                        : (detReq.getPrecioUnitario() != null ? detReq.getPrecioUnitario() : combo.getPrecio());
                 detalle.setCombo(combo);
             }
+
+            if (precioUnitarioEfectivo == null || precioUnitarioEfectivo.compareTo(BigDecimal.ZERO) < 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "El precio unitario no puede ser nulo ni negativo");
+            }
+
+            detalle.setPrecioUnitario(precioUnitarioEfectivo);
+            BigDecimal linea = precioUnitarioEfectivo.multiply(BigDecimal.valueOf(detReq.getCantidad()));
+            subtotalCalculado = subtotalCalculado.add(linea);
 
             venta.agregarDetalle(detalle);
         }
@@ -217,7 +277,7 @@ public class VentaController {
         }
 
         venta.setDescuento(descuento);
-        venta.setMotivoDescuento(request.getMotivoDescuento());
+        venta.setMotivoDescuento(esCliente ? null : request.getMotivoDescuento());
 
         Venta guardada = ventaRepository.saveAndFlush(venta);
         entityManager.refresh(guardada);
@@ -290,6 +350,38 @@ public class VentaController {
         }
 
         return toResponseDTO(actualizada);
+    }
+
+    private boolean esSoloCliente(Authentication auth) {
+        return tieneRol(auth, "ROLE_CLIENTE")
+                && !tieneRol(auth, "ROLE_ADMIN")
+                && !tieneRol(auth, "ROLE_GERENTE")
+                && !tieneRol(auth, "ROLE_CAJERA")
+                && !tieneRol(auth, "ROLE_MESERO")
+                && !tieneRol(auth, "ROLE_REPARTIDOR");
+    }
+
+    private Integer resolverIdClienteAutenticado(Authentication auth) {
+        if (auth == null || auth.getName() == null || auth.getName().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no autenticado");
+        }
+
+        String username = auth.getName();
+        Usuario usuario = usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Usuario no encontrado: " + username));
+
+        Integer idCliente = usuario.getIdCliente();
+        if (idCliente == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "El usuario no tiene un perfil de cliente asociado");
+        }
+
+        Cliente cliente = clienteRepository.findById(idCliente)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Cliente no encontrado: " + idCliente));
+
+        return cliente.getIdCliente();
     }
 
     private void validarTransicionPorRol(

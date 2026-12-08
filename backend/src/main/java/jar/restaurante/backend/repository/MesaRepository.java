@@ -8,4 +8,8 @@ import java.util.List;
 public interface MesaRepository extends JpaRepository<Mesa, Integer> {
     List<Mesa> findAllByOrderByNumeroAsc();
     List<Mesa> findByEstadoOrderByNumeroAsc(EstadoMesa estado);
+
+    boolean existsByNumero(Integer numero);
+
+    boolean existsByNumeroAndIdMesaNot(Integer numero, Integer idMesa);
 }
