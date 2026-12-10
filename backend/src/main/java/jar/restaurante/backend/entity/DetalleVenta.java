@@ -1,5 +1,8 @@
 package jar.restaurante.backend.entity;
 
+import java.math.BigDecimal;
+import java.util.Objects;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -9,10 +12,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import java.math.BigDecimal;
-import java.util.Objects;
-
-import org.antlr.v4.runtime.misc.IntegerStack;
 
 @Entity
 @Table(name = "detalle_venta")
