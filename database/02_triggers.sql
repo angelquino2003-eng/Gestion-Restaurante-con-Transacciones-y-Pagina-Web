@@ -1,7 +1,3 @@
--- ============================================================================
--- Proyecto: Sistema de Gestion de Restaurante (Backend Spring Boot + MySQL)
--- Base de datos: restaurante_ventas_v2
--- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS `restaurante_ventas_v2`
   DEFAULT CHARACTER SET utf8mb4
@@ -15,13 +11,7 @@ SET TIME_ZONE='+00:00';
 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
 
--- ============================================================================
--- 02. TRIGGERS
--- ============================================================================
 
--- ----------------------------------------------------------------------------
--- Trigger: `trg_detalle_venta_ai`
--- ----------------------------------------------------------------------------
 DROP TRIGGER IF EXISTS `trg_detalle_venta_ai`;
 DELIMITER $$
 CREATE TRIGGER `trg_detalle_venta_ai` AFTER INSERT ON `detalle_venta` FOR EACH ROW BEGIN
@@ -31,9 +21,7 @@ CREATE TRIGGER `trg_detalle_venta_ai` AFTER INSERT ON `detalle_venta` FOR EACH R
 END$$
 DELIMITER ;
 
--- ----------------------------------------------------------------------------
--- Trigger: `trg_detalle_venta_au`
--- ----------------------------------------------------------------------------
+
 DROP TRIGGER IF EXISTS `trg_detalle_venta_au`;
 DELIMITER $$
 CREATE TRIGGER `trg_detalle_venta_au` AFTER UPDATE ON `detalle_venta` FOR EACH ROW BEGIN
@@ -48,9 +36,7 @@ CREATE TRIGGER `trg_detalle_venta_au` AFTER UPDATE ON `detalle_venta` FOR EACH R
 END$$
 DELIMITER ;
 
--- ----------------------------------------------------------------------------
--- Trigger: `trg_detalle_venta_ad`
--- ----------------------------------------------------------------------------
+
 DROP TRIGGER IF EXISTS `trg_detalle_venta_ad`;
 DELIMITER $$
 CREATE TRIGGER `trg_detalle_venta_ad` AFTER DELETE ON `detalle_venta` FOR EACH ROW BEGIN
@@ -60,9 +46,7 @@ CREATE TRIGGER `trg_detalle_venta_ad` AFTER DELETE ON `detalle_venta` FOR EACH R
 END$$
 DELIMITER ;
 
--- ----------------------------------------------------------------------------
--- Trigger: `trg_incidente_ai`
--- ----------------------------------------------------------------------------
+
 DROP TRIGGER IF EXISTS `trg_incidente_ai`;
 DELIMITER $$
 CREATE TRIGGER `trg_incidente_ai` AFTER INSERT ON `incidente` FOR EACH ROW BEGIN
@@ -76,9 +60,7 @@ CREATE TRIGGER `trg_incidente_ai` AFTER INSERT ON `incidente` FOR EACH ROW BEGIN
 END$$
 DELIMITER ;
 
--- ----------------------------------------------------------------------------
--- Trigger: `trg_usuario_bi`
--- ----------------------------------------------------------------------------
+
 DROP TRIGGER IF EXISTS `trg_usuario_bi`;
 DELIMITER $$
 CREATE TRIGGER `trg_usuario_bi` BEFORE INSERT ON `usuario` FOR EACH ROW BEGIN
@@ -102,9 +84,7 @@ CREATE TRIGGER `trg_usuario_bi` BEFORE INSERT ON `usuario` FOR EACH ROW BEGIN
 END$$
 DELIMITER ;
 
--- ----------------------------------------------------------------------------
--- Trigger: `trg_usuario_bu`
--- ----------------------------------------------------------------------------
+
 DROP TRIGGER IF EXISTS `trg_usuario_bu`;
 DELIMITER $$
 CREATE TRIGGER `trg_usuario_bu` BEFORE UPDATE ON `usuario` FOR EACH ROW BEGIN
@@ -128,9 +108,7 @@ CREATE TRIGGER `trg_usuario_bu` BEFORE UPDATE ON `usuario` FOR EACH ROW BEGIN
 END$$
 DELIMITER ;
 
--- ----------------------------------------------------------------------------
--- Trigger: `trg_venta_ai`
--- ----------------------------------------------------------------------------
+
 DROP TRIGGER IF EXISTS `trg_venta_ai`;
 DELIMITER $$
 CREATE TRIGGER `trg_venta_ai` AFTER INSERT ON `venta` FOR EACH ROW BEGIN
@@ -140,9 +118,7 @@ CREATE TRIGGER `trg_venta_ai` AFTER INSERT ON `venta` FOR EACH ROW BEGIN
 END$$
 DELIMITER ;
 
--- ----------------------------------------------------------------------------
--- Trigger: `trg_venta_au`
--- ----------------------------------------------------------------------------
+
 DROP TRIGGER IF EXISTS `trg_venta_au`;
 DELIMITER $$
 CREATE TRIGGER `trg_venta_au` AFTER UPDATE ON `venta` FOR EACH ROW BEGIN

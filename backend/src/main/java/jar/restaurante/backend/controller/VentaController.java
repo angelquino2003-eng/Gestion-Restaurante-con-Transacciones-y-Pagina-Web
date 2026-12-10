@@ -172,7 +172,11 @@ public class VentaController {
         venta.setEstado(estadoInicial);
 
         if ("presencial".equals(tipoVenta)) {
-            if (request.getIdMesa() == null || request.getIdEmpleado() == null || request.getIdCaja() == null) {
+            Integer idEmpleadoEfectivo = esSoloMesero(authentication)
+                    ? resolverIdEmpleadoAutenticado(authentication)
+                    : request.getIdEmpleado();
+
+            if (request.getIdMesa() == null || idEmpleadoEfectivo == null || request.getIdCaja() == null) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
                         "Una venta 'presencial' requiere idMesa, idEmpleado e idCaja");
@@ -181,11 +185,11 @@ public class VentaController {
             Mesa mesa = mesaRepository.findById(request.getIdMesa())
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.NOT_FOUND, "Mesa no encontrada: " + request.getIdMesa()));
-            validarExisteRegistro("empleado", "id_empleado", request.getIdEmpleado(), "Empleado no encontrado");
+            validarExisteRegistro("empleado", "id_empleado", idEmpleadoEfectivo, "Empleado no encontrado");
             validarExisteRegistro("caja", "id_caja", request.getIdCaja(), "Caja no encontrada");
 
             venta.setMesa(mesa);
-            venta.setIdEmpleado(request.getIdEmpleado());
+            venta.setIdEmpleado(idEmpleadoEfectivo);
             venta.setIdCaja(request.getIdCaja());
             venta.setCostoDelivery(BigDecimal.ZERO);
         } else {
@@ -288,6 +292,91 @@ public class VentaController {
         return toResponseDTO(guardada);
     }
 
+    @PostMapping("/{id}/detalles")
+    @Transactional
+    public VentaResponseDTO agregarDetallesVenta(
+            @PathVariable Integer id,
+            @RequestBody List<DetalleVentaRequestDTO> nuevosDetalles,
+            Authentication authentication) {
+
+        if (esSoloCliente(authentication)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Un cliente web no puede modificar pedidos ya registrados");
+        }
+
+        if (nuevosDetalles == null || nuevosDetalles.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Debes enviar al menos un plato o combo para agregar");
+        }
+
+        Venta venta = ventaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venta no encontrada: " + id));
+
+        String estadoActual = venta.getEstado() != null ? venta.getEstado().trim().toLowerCase() : "";
+        if (ESTADOS_TERMINALES.contains(estadoActual)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "No se pueden agregar consumos a una venta en estado '" + estadoActual + "'");
+        }
+
+        for (DetalleVentaRequestDTO detReq : nuevosDetalles) {
+            if (detReq.getCantidad() == null || detReq.getCantidad() <= 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La cantidad debe ser mayor a 0");
+            }
+
+            boolean tieneProducto = detReq.getIdProducto() != null;
+            boolean tieneCombo = detReq.getIdCombo() != null;
+            if (tieneProducto == tieneCombo) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Cada detalle debe especificar exactamente idProducto o idCombo");
+            }
+
+            DetalleVenta detalle = new DetalleVenta();
+            detalle.setCantidad(detReq.getCantidad());
+            BigDecimal precioUnitarioEfectivo;
+
+            if (tieneProducto) {
+                Producto producto = productoRepository.findById(detReq.getIdProducto())
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND, "Producto no encontrado: " + detReq.getIdProducto()));
+                precioUnitarioEfectivo = detReq.getPrecioUnitario() != null
+                        ? detReq.getPrecioUnitario()
+                        : producto.getPrecio();
+                detalle.setProducto(producto);
+            } else {
+                Combo combo = comboRepository.findById(detReq.getIdCombo())
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND, "Combo no encontrado: " + detReq.getIdCombo()));
+                precioUnitarioEfectivo = detReq.getPrecioUnitario() != null
+                        ? detReq.getPrecioUnitario()
+                        : combo.getPrecio();
+                detalle.setCombo(combo);
+            }
+
+            if (precioUnitarioEfectivo == null || precioUnitarioEfectivo.compareTo(BigDecimal.ZERO) < 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "El precio unitario no puede ser nulo ni negativo");
+            }
+
+            detalle.setPrecioUnitario(precioUnitarioEfectivo);
+            venta.agregarDetalle(detalle);
+        }
+
+        // Regresa la comanda a 'pendiente' para que Cocina prepare los platos recién agregados
+        if (!"pendiente".equals(estadoActual) && !"pendiente_pago".equals(estadoActual)) {
+            venta.setEstado("pendiente");
+        }
+
+        Venta guardada = ventaRepository.saveAndFlush(venta);
+        entityManager.refresh(guardada);
+        for (DetalleVenta det : guardada.getDetalles()) {
+            entityManager.refresh(det);
+        }
+
+        return toResponseDTO(guardada);
+    }
+
     @PatchMapping("/{id}/estado")
     @Transactional
     public VentaResponseDTO cambiarEstadoVenta(
@@ -361,6 +450,13 @@ public class VentaController {
                 && !tieneRol(auth, "ROLE_REPARTIDOR");
     }
 
+    private boolean esSoloMesero(Authentication auth) {
+        return tieneRol(auth, "ROLE_MESERO")
+                && !tieneRol(auth, "ROLE_ADMIN")
+                && !tieneRol(auth, "ROLE_GERENTE")
+                && !tieneRol(auth, "ROLE_CAJERA");
+    }
+
     private Integer resolverIdClienteAutenticado(Authentication auth) {
         if (auth == null || auth.getName() == null || auth.getName().isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no autenticado");
@@ -382,6 +478,25 @@ public class VentaController {
                         HttpStatus.NOT_FOUND, "Cliente no encontrado: " + idCliente));
 
         return cliente.getIdCliente();
+    }
+
+    private Integer resolverIdEmpleadoAutenticado(Authentication auth) {
+        if (auth == null || auth.getName() == null || auth.getName().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no autenticado");
+        }
+
+        String username = auth.getName();
+        Usuario usuario = usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Usuario no encontrado: " + username));
+
+        Integer idEmpleado = usuario.getIdEmpleado();
+        if (idEmpleado == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "El usuario no tiene un perfil de empleado asociado");
+        }
+
+        return idEmpleado;
     }
 
     private void validarTransicionPorRol(
@@ -406,6 +521,13 @@ public class VentaController {
                 throw new ResponseStatusException(
                         HttpStatus.FORBIDDEN,
                         "Mesero solo puede marcar pedidos presenciales de 'listo' a 'entregado'");
+            }
+
+            Integer idEmpleadoAuth = resolverIdEmpleadoAutenticado(auth);
+            if (venta.getIdEmpleado() != null && !idEmpleadoAuth.equals(venta.getIdEmpleado())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Solo el mesero asignado a esta mesa puede marcar el pedido como entregado");
             }
             return;
         }

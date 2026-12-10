@@ -1,23 +1,3 @@
--- MySQL dump 10.13  Distrib 8.0.44, for Win64 (x86_64)
---
--- Host: 127.0.0.1    Database: restaurante_ventas_v2
--- ------------------------------------------------------
--- Server version	8.0.44
-
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!50503 SET NAMES utf8 */;
-/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
-/*!40103 SET TIME_ZONE='+00:00' */;
-/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
-/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
-/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
-/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
-
---
--- Dumping data for table `bitacora`
---
 
 LOCK TABLES `bitacora` WRITE;
 /*!40000 ALTER TABLE `bitacora` DISABLE KEYS */;
@@ -25,9 +5,6 @@ INSERT INTO `bitacora` VALUES (2,6,NULL,'apertura_caja','Apertura de caja diaria
 /*!40000 ALTER TABLE `bitacora` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `caja`
---
 
 LOCK TABLES `caja` WRITE;
 /*!40000 ALTER TABLE `caja` DISABLE KEYS */;
@@ -35,9 +12,7 @@ INSERT INTO `caja` (`id_caja`, `id_empleado`, `fecha_apertura`, `fecha_cierre`, 
 /*!40000 ALTER TABLE `caja` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `carrito_compras`
---
+
 
 LOCK TABLES `carrito_compras` WRITE;
 /*!40000 ALTER TABLE `carrito_compras` DISABLE KEYS */;
@@ -45,9 +20,7 @@ INSERT INTO `carrito_compras` VALUES (1,1,'2026-12-05 17:00:00','2026-12-05 17:1
 /*!40000 ALTER TABLE `carrito_compras` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `categoria`
---
+
 
 LOCK TABLES `categoria` WRITE;
 /*!40000 ALTER TABLE `categoria` DISABLE KEYS */;
@@ -55,9 +28,7 @@ INSERT INTO `categoria` VALUES (1,'Entradas y Piqueos',1),(2,'Ceviches y Tiradit
 /*!40000 ALTER TABLE `categoria` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `cliente`
---
+
 
 LOCK TABLES `cliente` WRITE;
 /*!40000 ALTER TABLE `cliente` DISABLE KEYS */;
@@ -65,9 +36,7 @@ INSERT INTO `cliente` VALUES (1,'natural','Sofía Benítez Castro','DNI','456789
 /*!40000 ALTER TABLE `cliente` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `combo`
---
+
 
 LOCK TABLES `combo` WRITE;
 /*!40000 ALTER TABLE `combo` DISABLE KEYS */;
@@ -75,9 +44,7 @@ INSERT INTO `combo` VALUES (1,'Menú Criollo Ejecutivo','Causa limeña + Lomo sa
 /*!40000 ALTER TABLE `combo` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `combo_producto`
---
+
 
 LOCK TABLES `combo_producto` WRITE;
 /*!40000 ALTER TABLE `combo_producto` DISABLE KEYS */;
@@ -85,9 +52,7 @@ INSERT INTO `combo_producto` VALUES (1,1,1),(1,16,1),(1,39,1),(2,4,1),(2,9,1),(2
 /*!40000 ALTER TABLE `combo_producto` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `comprobante`
---
+
 
 LOCK TABLES `comprobante` WRITE;
 /*!40000 ALTER TABLE `comprobante` DISABLE KEYS */;
@@ -95,9 +60,7 @@ INSERT INTO `comprobante` VALUES (1,1,'boleta',1,1,'2026-12-04 13:51:00','468123
 /*!40000 ALTER TABLE `comprobante` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `delivery`
---
+
 
 LOCK TABLES `delivery` WRITE;
 /*!40000 ALTER TABLE `delivery` DISABLE KEYS */;
@@ -105,9 +68,7 @@ INSERT INTO `delivery` VALUES (1,2,1,'Calle Schell 280, Miraflores','Edificio fr
 /*!40000 ALTER TABLE `delivery` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `detalle_carrito`
---
+
 
 LOCK TABLES `detalle_carrito` WRITE;
 /*!40000 ALTER TABLE `detalle_carrito` DISABLE KEYS */;
@@ -115,9 +76,7 @@ INSERT INTO `detalle_carrito` (`id_detalle_carrito`, `id_carrito`, `id_producto`
 /*!40000 ALTER TABLE `detalle_carrito` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `detalle_venta`
---
+
 
 LOCK TABLES `detalle_venta` WRITE;
 /*!40000 ALTER TABLE `detalle_venta` DISABLE KEYS */;
@@ -125,9 +84,7 @@ INSERT INTO `detalle_venta` (`id_detalle`, `id_venta`, `id_producto`, `id_combo`
 /*!40000 ALTER TABLE `detalle_venta` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `empleado`
---
+
 
 LOCK TABLES `empleado` WRITE;
 /*!40000 ALTER TABLE `empleado` DISABLE KEYS */;
@@ -135,9 +92,7 @@ INSERT INTO `empleado` VALUES (1,'Carlos Mendoza Quispe','mesero','987654321',1,
 /*!40000 ALTER TABLE `empleado` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `incidente`
---
+
 
 LOCK TABLES `incidente` WRITE;
 /*!40000 ALTER TABLE `incidente` DISABLE KEYS */;
@@ -145,9 +100,7 @@ INSERT INTO `incidente` VALUES (1,'otro',6,2,17,1,4,NULL,NULL,0.00,0.00,'Cliente
 /*!40000 ALTER TABLE `incidente` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `mesa`
---
+
 
 LOCK TABLES `mesa` WRITE;
 /*!40000 ALTER TABLE `mesa` DISABLE KEYS */;
@@ -155,9 +108,7 @@ INSERT INTO `mesa` VALUES (1,1,2,'libre'),(2,2,2,'ocupada'),(3,3,4,'libre'),(4,4
 /*!40000 ALTER TABLE `mesa` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `metodo_pago`
---
+
 
 LOCK TABLES `metodo_pago` WRITE;
 /*!40000 ALTER TABLE `metodo_pago` DISABLE KEYS */;
@@ -165,9 +116,7 @@ INSERT INTO `metodo_pago` VALUES (1,'Efectivo',1,1),(2,'Yape',0,1),(3,'Plin',0,1
 /*!40000 ALTER TABLE `metodo_pago` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `pago`
---
+
 
 LOCK TABLES `pago` WRITE;
 /*!40000 ALTER TABLE `pago` DISABLE KEYS */;
@@ -175,9 +124,7 @@ INSERT INTO `pago` VALUES (1,1,1,1,100.00,100.00,'confirmado','EF-20261204-001',
 /*!40000 ALTER TABLE `pago` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `producto`
---
+
 
 LOCK TABLES `producto` WRITE;
 /*!40000 ALTER TABLE `producto` DISABLE KEYS */;
@@ -185,9 +132,7 @@ INSERT INTO `producto` VALUES (1,'Causa Limeña de Pollo','Papa amarilla sazonad
 /*!40000 ALTER TABLE `producto` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `repartidor`
---
+
 
 LOCK TABLES `repartidor` WRITE;
 /*!40000 ALTER TABLE `repartidor` DISABLE KEYS */;
@@ -195,9 +140,7 @@ INSERT INTO `repartidor` VALUES (1,'Kevin Quispe Mamani','994112233','ABC-123',1
 /*!40000 ALTER TABLE `repartidor` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `reserva`
---
+
 
 LOCK TABLES `reserva` WRITE;
 /*!40000 ALTER TABLE `reserva` DISABLE KEYS */;
@@ -205,9 +148,7 @@ INSERT INTO `reserva` VALUES (1,1,'Sofía Benítez Castro','991234501',5,'2026-1
 /*!40000 ALTER TABLE `reserva` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `serie_comprobante`
---
+
 
 LOCK TABLES `serie_comprobante` WRITE;
 /*!40000 ALTER TABLE `serie_comprobante` DISABLE KEYS */;
@@ -215,9 +156,7 @@ INSERT INTO `serie_comprobante` VALUES (1,'boleta','B001',3,1),(2,'factura','F00
 /*!40000 ALTER TABLE `serie_comprobante` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `usuario`
---
+
 
 LOCK TABLES `usuario` WRITE;
 /*!40000 ALTER TABLE `usuario` DISABLE KEYS */;
@@ -225,9 +164,7 @@ INSERT INTO `usuario` VALUES (1,'admin.sistema','$2a$10$7EqJtq98hPqEX7fNZaFWoOhi
 /*!40000 ALTER TABLE `usuario` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
--- Dumping data for table `venta`
---
+
 
 LOCK TABLES `venta` WRITE;
 /*!40000 ALTER TABLE `venta` DISABLE KEYS */;
@@ -244,4 +181,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-05 18:51:14
+

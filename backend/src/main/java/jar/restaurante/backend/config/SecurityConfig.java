@@ -75,6 +75,8 @@ public class SecurityConfig {
                 // Ventas (requiere sesión; el cliente autenticado puede crear su pedido)
                 .requestMatchers(HttpMethod.GET, "/api/ventas/**")
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "REPARTIDOR", "CLIENTE")
+                .requestMatchers(HttpMethod.POST, "/api/ventas/*/detalles")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO")
                 .requestMatchers(HttpMethod.POST, "/api/ventas")
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "CLIENTE")
                 .requestMatchers(HttpMethod.PATCH, "/api/ventas/*/estado")
@@ -85,14 +87,18 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "COCINA")
                 .requestMatchers(HttpMethod.GET, "/api/reportes/cajas")
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
-                .requestMatchers(HttpMethod.GET, "/api/reportes/ventas-diarias", "/api/reportes/incidentes-abiertos")
+                .requestMatchers(HttpMethod.GET,
+                        "/api/reportes/ventas-diarias",
+                        "/api/reportes/incidentes-abiertos",
+                        "/api/reportes/bitacora",
+                        "/api/reportes/top-vendidos")
                         .hasAnyRole("ADMIN", "GERENTE")
                 .requestMatchers(HttpMethod.GET, "/api/reportes/**")
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
 
                 // Cajas
                 .requestMatchers(HttpMethod.GET, "/api/cajas/**")
-                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO")
                 .requestMatchers(HttpMethod.POST, "/api/cajas/abrir")
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
                 .requestMatchers(HttpMethod.PATCH, "/api/cajas/*/cerrar")
@@ -104,7 +110,7 @@ public class SecurityConfig {
 
                 // Pagos
                 .requestMatchers(HttpMethod.GET, "/api/pagos/venta/**")
-                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "CLIENTE")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "REPARTIDOR", "CLIENTE")
                 .requestMatchers(HttpMethod.GET, "/api/pagos/**")
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
                 .requestMatchers(HttpMethod.POST, "/api/pagos")

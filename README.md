@@ -1,165 +1,155 @@
-# Sistema de Gestión de Restaurante (`restaurante_ventas_v2`)
+# 🍽️ La Caleta del Sabor — Sistema de Gestión de Restaurante y Pedidos Web
 
-API REST para la gestión operativa de un restaurante: autenticación JWT con control de acceso por roles (RBAC), tablero de cocina en tiempo real, entregas, ventas, caja, incidentes y reportes basados en vistas SQL.
-
----
-
-## Stack Tecnológico
-
-* **Backend:** Java 21 · Spring Boot · Spring Security (JWT) · Spring Data JPA
-* **Base de Datos:** MySQL 8+ (`restaurante_ventas_v2`)
-* **Control de Versiones:** Git & GitHub
+Sistema integral para la gestión operativa, transaccional y comercial de un restaurante, compuesto por una **tienda web pública** (carta digital, historia y pedidos online) y **paneles operativos por rol** sincronizados en tiempo real (Salón/Meseros, Cocina KDS, Caja POS, Delivery y Gerencia).
 
 ---
 
-## Prerrequisitos
+## 🛠️ Stack Tecnológico
 
-Antes de empezar, asegúrate de tener instalado en tu computadora:
-
-1. **Java JDK 21** (`java -version`)
-2. **MySQL Server 8+** y **MySQL Workbench** (o cliente SQL de tu preferencia)
-3. **Git** (`git --version`)
-4. **VS Code** (con el *Extension Pack for Java* y *Spring Boot Extension Pack*) o **IntelliJ IDEA**
+* **Backend:** Java 21, Spring Boot 3, Spring Security (JWT + BCrypt), Spring Data JPA / Hibernate, Maven.
+* **Frontend:** Astro, React 18, TypeScript, CSS modular.
+* **Base de Datos:** MySQL 8.0 (`restaurante_ventas_v2`).
 
 ---
 
-## Instalación desde Cero (Paso a Paso)
+## 📂 Estructura del Proyecto
 
-### 1. Clonar el repositorio y crear tu rama de trabajo
+```text
+Gestion-Restaurante-con-Transacciones-y-Pagina-Web/
+├── backend/                  # API REST en Spring Boot (Puerto 8080)
+│   ├── src/main/java/jar/    # Controladores, Servicios, Entidades, DTOs y Seguridad JWT
+│   ├── src/main/resources/   # application.properties (conexión BD y puerto)
+│   └── pom.xml               # Dependencias Maven
+├── frontend/                 # Aplicación Web Astro + React (Puerto 4321)
+│   ├── public/platos/        # Imágenes locales de los platos
+│   ├── src/components/       # Paneles operativos (Mesero, Cocina, Caja, Delivery, Gerente)
+│   ├── src/pages/            # Rutas públicas (/, /historia, /login) y paneles (/panel/*)
+│   ├── src/services/api.ts   # Cliente HTTP con inyección automática de token JWT
+│   └── package.json          # Dependencias Node.js
+└── README.md
+```
+
+---
+
+## 📋 Requisitos Previos
+
+Antes de iniciar, asegúrate de tener instalado en el equipo:
+
+1. **Java JDK 21** (verificar con `java -version`).
+2. **Maven 3.9+** o el wrapper `./mvnw` incluido en `backend/`.
+3. **Node.js 18+** y **npm** (verificar con `node -v` y `npm -v`).
+4. **MySQL Server 8.0+** (o XAMPP / MySQL Workbench).
+
+---
+
+## 🚀 Instalación y Ejecución Paso a Paso
+
+### Paso 1: Clonar el repositorio
 
 ```bash
 git clone <URL_DEL_REPOSITORIO>
-cd <NOMBRE_CARPETA_REPO>
+cd Gestion-Restaurante-con-Transacciones-y-Pagina-Web
 ```
 
-> **Importante:** No trabajes directamente sobre `main`. Crea tu propia rama antes de modificar archivos:
-> ```bash
-> git checkout -b frontend/nombre-funcionalidad
-> ```
-> *(Si ya tenías el repositorio clonado, actualiza primero con `git checkout main && git pull origin main`).*
+---
+
+### Paso 2: Configurar la Base de Datos (MySQL)
+
+1. Inicia el servicio de **MySQL** y abre tu cliente SQL (MySQL Workbench, DBeaver o consola).
+2. Crea la base de datos e importa los scripts `.sql` incluidos en el repositorio (estructura de tablas y datos iniciales):
+
+```sql
+CREATE DATABASE IF NOT EXISTS restaurante_ventas_v2
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE restaurante_ventas_v2;
+```
+
+3. *(Opcional — Verificación de soporte para unión de mesas)* Si el script `.sql` importado aún no incluye la columna de mesas agrupadas, ejecuta:
+
+```sql
+ALTER TABLE mesa
+ADD COLUMN IF NOT EXISTS id_mesa_principal INT NULL,
+ADD CONSTRAINT fk_mesa_principal
+  FOREIGN KEY (id_mesa_principal) REFERENCES mesa(id_mesa)
+  ON DELETE SET NULL;
+```
+
+4. Revisa las credenciales de conexión en **`backend/src/main/resources/application.properties`** y ajústalas si tu usuario/clave de MySQL es distinto:
+
+```properties
+spring.datasource.url=jdbc:mysql://localhost:3306/restaurante_ventas_v2?useSSL=false&serverTimezone=America/Lima&allowPublicKeyRetrieval=true
+spring.datasource.username=root
+spring.datasource.password=TU_PASSWORD_MYSQL
+server.port=8080
+```
 
 ---
 
-### 2. Crear la base de datos en MySQL
+### Paso 3: Levantar el Backend (Spring Boot)
 
-1. Abre **MySQL Workbench** y conéctate a tu servidor local (`localhost:3306`).
-2. Ejecuta los scripts ubicados en la carpeta de base de datos (`database/`) **en estricto orden numérico** (`01`, `02`, `03`, `04`...):
-   * Creación de esquema y tablas (`restaurante_ventas_v2`)
-   * Datos iniciales / catálogo y usuarios de prueba
-   * Triggers / procedimientos (si aplica)
-   * Vistas (`v_pedidos_cocina`, `v_pedidos_listos`, `v_resumen_caja`, `v_ventas_diarias`, `v_mesas_libres`, `v_incidentes_abiertos`)
-3. Verifica que el esquema `restaurante_ventas_v2` aparezca creado con sus tablas y vistas sin errores.
+Abre una terminal en la carpeta `backend` y ejecuta:
 
----
-
-### 3. Configurar credenciales locales
-
-El proyecto separa las credenciales sensibles en `application-local.properties` (ignorado por Git para no subir contraseñas al repositorio).
-
-1. Ve a la carpeta `backend/src/main/resources/`.
-2. **Duplica** el archivo `application-local.properties.example` y renombra la copia exactamente como:
-   ```text
-   application-local.properties
-   ```
-   *(No borres ni edites el archivo `.example`).*
-3. Abre tu nuevo `application-local.properties` y cambia **únicamente** tu usuario y contraseña de MySQL:
-   ```properties
-   spring.datasource.url=jdbc:mysql://localhost:3306/restaurante_ventas_v2?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Lima
-   spring.datasource.username=root
-   spring.datasource.password=TU_CONTRASENA_MYSQL
-   spring.jpa.show-sql=true
-
-   # Déjala tal cual para desarrollo local
-   app.jwt.secret=ClaveDeEjemploParaDesarrolloLocalCambiarEnProduccion1234567890AB
-   ```
-
----
-
-### 4. Levantar el Backend
-
-Desde **VS Code**:
-* Abre la carpeta `backend`, busca la clase principal `*Application.java` y haz clic en **Run** (o desde el panel **Spring Boot Dashboard**).
-
-Desde la **terminal** (dentro de la carpeta `backend/`):
 ```bash
-# Windows (PowerShell / CMD)
-.\mvnw.cmd spring-boot:run
-
-# Mac / Linux
+cd backend
 ./mvnw spring-boot:run
 ```
-*(Si tu proyecto requiere activar el perfil manualmente, añade `-Dspring-boot.run.profiles=local`).*
 
-Si todo salió bien, verás en consola:
-```text
-Started BackendApplication in X.XXX seconds
-```
-El servidor quedará escuchando en **`http://localhost:8080`**.
+*(En Windows PowerShell/CMD también puedes usar `mvnw.cmd spring-boot:run` o ejecutar `BackendApplication.java` desde VS Code / IntelliJ).*
+
+> **Verificación:** Cuando veas en consola `Started BackendApplication in ... seconds`, la API estará activa en **`http://localhost:8080`**.
 
 ---
 
-### 5. Verificar que CORS y el servidor responden
+### Paso 4: Levantar el Frontend (Astro + React)
 
-Con el backend encendido, ejecuta en una nueva terminal:
+Abre una **segunda terminal** en la carpeta `frontend` y ejecuta:
 
 ```bash
-curl -i -X OPTIONS http://localhost:8080/api/operacion/cocina -H "Origin: http://localhost:5173" -H "Access-Control-Request-Method: PATCH"
+cd frontend
+npm install
+npm run dev
 ```
 
-Debe responder `HTTP/1.1 200` con la cabecera `Access-Control-Allow-Origin: http://localhost:5173`.
+> **Verificación:** Abre en el navegador **`http://localhost:4321`**.
 
 ---
 
-## Guía Rápida para el Equipo de Frontend
+## 🔐 Acceso al Sistema y Roles (RBAC)
 
-### Configuración de conexión
-* **URL Base:** `http://localhost:8080`
-* **CORS:** Ya habilitado para cualquier puerto en `http://localhost:*` y `http://127.0.0.1:*` (React `3000`, Vite `5173`, Angular `4200`, Live Server `5500`). Soporta `GET`, `POST`, `PUT`, `PATCH`, `DELETE` y `OPTIONS`.
+El sistema controla el acceso mediante **JWT** y redirige automáticamente a cada usuario según su rol al iniciar sesión en **`http://localhost:4321/login`**:
 
-### Autenticación (JWT)
-1. Envía las credenciales a **`POST /api/auth/login`**.
-2. Guarda el token devuelto y el rol del usuario en el cliente.
-3. En **todas** las peticiones protegidas, incluye la cabecera:
-   ```http
-   Authorization: Bearer <TU_TOKEN_JWT>
-   ```
-> Las contraseñas de los usuarios de prueba para cada rol (`ADMIN`, `GERENTE`, `COCINA`, `MESERO`, `CAJERA`, `REPARTIDOR`) se comparten por el canal privado del equipo y no se suben a GitHub.
-
-### Principales rutas disponibles
-
-| Módulo | Ruta base | Uso principal |
+| Rol | Ruta Asignada | Funciones Principales |
 | :--- | :--- | :--- |
-| Autenticación | `/api/auth/login` | Inicio de sesión y obtención de JWT |
-| Cocina | `/api/operacion/cocina` | Tablero de pedidos pendientes / en proceso y cambio de estado (`PATCH`) |
-| Meseros | `/api/operacion/pedidos-listos` | Consulta y entrega de pedidos listos |
-| Reportes | `/api/reportes/...` | Resúmenes de caja, ventas diarias e indicadores |
+| **`ADMIN` / `GERENTE`** | `/panel/gerente` | Gestión de carta y combos, KPIs de ventas, resolución de incidentes, auditoría (bitácora) y arqueos de caja. |
+| **`CAJERA`** | `/panel/caja` | Apertura y cierre de turno, cobro en salón (cálculo de vuelto), validación de pagos web (Yape/Plin) y emisión de Boleta/Factura térmica (80 mm). |
+| **`MESERO`** | `/panel/mesero` | Mapa de mesas en tiempo real, unión de mesas, toma de comandas, recepción de alertas de platos listos y reporte de incidentes. |
+| **`COCINA`** | `/panel/cocina` | Pantalla KDS: gestión de cola de pedidos (`pendiente` $\rightarrow$ `en_proceso` $\rightarrow$ `listo`) y reporte de mermas. |
+| **`REPARTIDOR`** | `/panel/delivery` | Visualización de pedidos listos validados por Caja, toma de ruta, contacto WhatsApp/Mapa y confirmación de entrega. |
+| **`CLIENTE`** | `/` (Tienda Web) | Registro propio en `/login` (*"Crea una cuenta"*), pedidos en salón o delivery prepago y consulta de carta. |
 
-*(Pide la colección de Postman exportada del equipo para ver los cuerpos JSON exactos de cada endpoint).*
-
----
-
-## Flujo de Trabajo en Git
-
-Para evitar conflictos entre backend y frontend:
-
-1. **Una rama por tarea o módulo:**
-   * Frontend: `frontend/login`, `frontend/cocina`, `frontend/caja`
-   * Backend: `backend/caja-incidentes`, `backend/swagger`
-2. **Antes de empezar cada día**, sincroniza con `main`:
-   ```bash
-   git pull origin main
-   ```
-3. **Nunca subas credenciales:** Verifica en `git status` que `application-local.properties` **no** aparezca en la lista de cambios antes de hacer commit.
-4. **Pull Requests:** Al terminar tu módulo, sube tu rama (`git push origin tu-rama`) y abre un Pull Request hacia `main`.
+*(Consulta la tabla `usuario` de la base de datos `restaurante_ventas_v2` para ver los `username` precargados, o registra un nuevo cliente directamente desde `/login`).*
 
 ---
 
-## Solución de Problemas Frecuentes
+## 🧪 Guía Rápida de Demostración (Flujo Completo)
 
-| Problema | Causa probable | Solución |
-| :--- | :--- | :--- |
-| `Access denied for user 'root'@'localhost'` | Contraseña incorrecta o faltó crear `application-local.properties` | Revisa que el archivo se llame exactamente `application-local.properties` (sin `.example`) y tenga tu clave real de MySQL. |
-| `Public Key Retrieval is not allowed` | Configuración por defecto de MySQL 8 con `useSSL=false` | Asegúrate de incluir `allowPublicKeyRetrieval=true` en `spring.datasource.url`. |
-| `Unknown database 'restaurante_ventas_v2'` | No se ejecutaron los scripts SQL | Corre los scripts de la carpeta `database/` en MySQL Workbench. |
-| `Port 8080 was already in use` | Ya hay otra instancia de Spring Boot abierta | Detén la terminal anterior o cierra el proceso en el puerto `8080`. |
-| `401 Unauthorized` usando un token de otro compañero | Cada PC firma sus tokens con su propia clave local | Haz `POST /api/auth/login` contra tu propio `localhost:8080` para generar un token válido en tu máquina. |
+Para probar el ciclo transaccional de extremo a extremo (se recomienda usar una ventana normal y otra en **modo incógnito** para simular distintos roles):
+
+1. **Apertura de Caja (`CAJERA`):** Ingresa a `/panel/caja` y abre turno con monto inicial (ej. `S/ 100.00`).
+2. **Pedido en Salón (`MESERO`):** En `/panel/mesero`, selecciona una mesa libre (o une dos mesas), agrega platos de la carta y pulsa **Enviar a Cocina**.
+3. **Preparación (`COCINA`):** En `/panel/cocina`, pasa la orden a **Preparar** y luego a **Marcar Listo**.
+4. **Entrega y Cobro (`MESERO` $\rightarrow$ `CAJERA`):** En `/panel/mesero`, confirma la entrega en mesa. Luego en `/panel/caja`, cobra la orden y emite su **Boleta o Factura**.
+5. **Delivery Prepago (`CLIENTE` $\rightarrow$ `COCINA` $\rightarrow$ `CAJERA` $\rightarrow$ `REPARTIDOR`):**
+   * Crea una cuenta en `/login`, arma un pedido **Delivery** en `/` y registra un pago digital.
+   * Cocina lo marca como **Listo**; Caja confirma el abono web en la alerta superior; el Repartidor toma el pedido en `/panel/delivery` y confirma la entrega.
+6. **Auditoría y Cierre (`GERENTE` $\rightarrow$ `CAJERA`):** Revisa los KPIs y la bitácora en `/panel/gerente` y finalmente cierra el turno en `/panel/caja`.
+
+---
+
+## ⚠️ Solución de Problemas Frecuentes
+
+* **Error de conexión a MySQL (`Communications link failure`):** Verifica que el servicio MySQL esté iniciado en el puerto `3306` y que el usuario/contraseña en `application.properties` coincidan con tu instalación local.
+* **Puerto `8080` o `4321` ocupado:** Cierra procesos previos de Java o Node antes de iniciar (`netstat -ano | findstr :8080` en Windows o `lsof -i :8080` en Linux/macOS).
+* **El frontend no carga platos o combos:** Confirma que el backend esté corriendo en `http://localhost:8080` antes de recargar `http://localhost:4321`.

@@ -1,0 +1,127 @@
+---
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/global.css';
+import '../styles/App.css';
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title} | La Caleta del Sabor</title>
+  </head>
+  <body class="site-body">
+    <Header />
+    <main class="site-main">
+      <slot />
+    </main>
+    <Footer />
+
+    <script>
+      import { clearSession, getSession, PANELES_POR_ROL, tieneAlgunRol } from '../services/api';
+
+      function filtrarNavegacionPublica() {
+        const session = getSession();
+        const primerPanel = PANELES_POR_ROL.find((p) => tieneAlgunRol(...p.roles));
+        const esPersonal = Boolean(session) && Boolean(primerPanel);
+
+        // 1. Oculta enlaces directos a paneles no permitidos para el rol
+        PANELES_POR_ROL.forEach((panel) => {
+          const permitido = Boolean(session) && tieneAlgunRol(...panel.roles);
+          document.querySelectorAll(`a[href="${panel.href}"], a[href^="${panel.href}/"]`).forEach((el) => {
+            const contenedor = (el.parentElement?.tagName === 'LI' ? el.parentElement : el) as HTMLElement;
+            contenedor.style.display = permitido ? '' : 'none';
+          });
+        });
+
+        // 2. Oculta "Panel" a clientes/visitantes y lo redirige al panel del trabajador si es personal
+        document.querySelectorAll('a[href="/panel"]').forEach((el) => {
+          const link = el as HTMLAnchorElement;
+          const contenedor = (link.parentElement?.tagName === 'LI' ? link.parentElement : link) as HTMLElement;
+          if (!esPersonal || !primerPanel) {
+            contenedor.style.display = 'none';
+          } else {
+            contenedor.style.display = '';
+            link.href = primerPanel.href;
+          }
+        });
+
+        // 3. Gestión de botones "Iniciar Sesión" / "Registrarse" / "Salir" en la cabecera pública
+        document.querySelectorAll('[data-auth-dinamico]').forEach((el) => el.remove());
+
+        const loginLinks = document.querySelectorAll('header a[href="/login"], nav a[href="/login"]');
+        loginLinks.forEach((el) => {
+          const link = el as HTMLAnchorElement;
+          const item = (link.parentElement?.tagName === 'LI' ? link.parentElement : link) as HTMLElement;
+
+          if (!session) {
+            item.style.display = '';
+            const regItem = item.cloneNode(true) as HTMLElement;
+            regItem.setAttribute('data-auth-dinamico', 'true');
+            const regAnchor = (regItem.tagName === 'A' ? regItem : regItem.querySelector('a')) as HTMLAnchorElement | null;
+            if (regAnchor) {
+              regAnchor.href = '/login?modo=registro';
+              regAnchor.textContent = 'Registrarse';
+            }
+            item.parentElement?.insertBefore(regItem, item.nextSibling);
+          } else {
+            item.style.display = 'none';
+
+            const userItem = document.createElement(item.tagName === 'LI' ? 'li' : 'span');
+            userItem.setAttribute('data-auth-dinamico', 'true');
+            userItem.style.display = 'inline-flex';
+            userItem.style.alignItems = 'center';
+            userItem.style.gap = '10px';
+            userItem.style.fontSize = '0.85rem';
+            userItem.style.fontWeight = '600';
+
+            const nombreSpan = document.createElement('span');
+            nombreSpan.textContent = `Hola, ${session.username}`;
+            nombreSpan.style.color = 'var(--green)';
+
+            const btnSalir = document.createElement('button');
+            btnSalir.type = 'button';
+            btnSalir.textContent = 'Salir';
+            btnSalir.style.background = 'transparent';
+            btnSalir.style.border = '1px solid var(--line)';
+            btnSalir.style.borderRadius = '4px';
+            btnSalir.style.padding = '4px 10px';
+            btnSalir.style.cursor = 'pointer';
+            btnSalir.style.fontSize = '0.8rem';
+            btnSalir.style.fontWeight = '600';
+            btnSalir.addEventListener('click', () => {
+              clearSession();
+              window.location.href = '/';
+            });
+
+            userItem.appendChild(nombreSpan);
+            userItem.appendChild(btnSalir);
+            item.parentElement?.insertBefore(userItem, item.nextSibling);
+          }
+        });
+      }
+
+      filtrarNavegacionPublica();
+      document.addEventListener('astro:page-load', filtrarNavegacionPublica);
+    </script>
+  </body>
+</html>
+
+<style>
+  .site-body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .site-main {
+    flex: 1;
+  }
+</style>
