@@ -1,0 +1,92 @@
+---
+import AdminHeader from '../components/AdminHeader.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/global.css';
+import '../styles/App.css';
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title} | Panel La Caleta del Sabor</title>
+  </head>
+  <body class="site-body">
+    <AdminHeader />
+    <main class="site-main">
+      <slot />
+    </main>
+    <Footer />
+
+    <script>
+  import { getSession, PANELES_POR_ROL, tieneAlgunRol } from '../services/api';
+
+  function protegerNavegacionAdmin() {
+    const session = getSession();
+    const rutaActual = window.location.pathname;
+
+    // Sin sesión -> directo a login
+    if (!session) {
+      window.location.replace('/login');
+      return;
+    }
+
+    // 1. Oculta en el menú superior todos los botones de paneles que este rol no puede usar
+    PANELES_POR_ROL.forEach((panel) => {
+      const permitido = tieneAlgunRol(...panel.roles);
+      document.querySelectorAll(`a[href="${panel.href}"], a[href^="${panel.href}/"]`).forEach((el) => {
+        const contenedor = (el.parentElement?.tagName === 'LI' ? el.parentElement : el) as HTMLElement;
+        contenedor.style.display = permitido ? '' : 'none';
+      });
+    });
+
+    // 2. Si el usuario entra por URL a un panel ajeno (ej. MESERO entrando a /panel/caja),
+    //    lo redirige automáticamente a su único panel autorizado
+    const panelActual = PANELES_POR_ROL.find(
+      (p) => rutaActual === p.href || rutaActual.startsWith(`${p.href}/`)
+    );
+
+    if (panelActual && !tieneAlgunRol(...panelActual.roles)) {
+      const primerPanelPermitido = PANELES_POR_ROL.find((p) => tieneAlgunRol(...p.roles));
+      window.location.replace(primerPanelPermitido ? primerPanelPermitido.href : '/');
+    }
+  }
+
+  protegerNavegacionAdmin();
+  document.addEventListener('astro:page-load', protegerNavegacionAdmin);
+</script>
+  </body>
+</html>
+
+<script>
+  import { getSession } from '../services/api';
+
+  const session = getSession();
+  if (!session || session.rol === 'CLIENTE') {
+    window.location.href = '/login';
+  }
+</script>
+
+<style>
+  .site-body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+  }
+  .site-main {
+    flex: 1;
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 24px 32px 60px;
+    box-sizing: border-box;
+  }
+</style>

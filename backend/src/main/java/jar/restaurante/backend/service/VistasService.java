@@ -1,6 +1,8 @@
 package jar.restaurante.backend.service;
 
 import jar.restaurante.backend.dto.IncidenteAbiertoDTO;
+import jar.restaurante.backend.dto.MesaLibreDTO;
+import jar.restaurante.backend.dto.OperacionActualReporteDTO;
 import jar.restaurante.backend.dto.PedidoCocinaDTO;
 import jar.restaurante.backend.dto.PedidoListoDTO;
 import jar.restaurante.backend.dto.ResumenCajaDTO;
@@ -21,6 +23,16 @@ public class VistasService {
 
     public VistasService(JdbcClient jdbcClient) {
         this.jdbcClient = jdbcClient;
+    }
+
+    public List<MesaLibreDTO> listarMesasLibres() {
+        return jdbcClient.sql("""
+                SELECT id_mesa, numero, capacidad
+                FROM v_mesas_libres
+                ORDER BY numero ASC
+                """)
+                .query(MesaLibreDTO.class)
+                .list();
     }
 
     public List<PedidoCocinaDTO> listarPedidosCocina() {
@@ -51,6 +63,14 @@ public class VistasService {
                 .params(params)
                 .query(PedidoListoDTO.class)
                 .list();
+    }
+
+    public OperacionActualReporteDTO obtenerOperacionActual() {
+        OperacionActualReporteDTO dto = new OperacionActualReporteDTO();
+        dto.setMesasLibres(listarMesasLibres());
+        dto.setPedidosCocina(listarPedidosCocina());
+        dto.setPedidosListos(listarPedidosListos(null));
+        return dto;
     }
 
     public List<ResumenCajaDTO> listarResumenCajas(String estado) {

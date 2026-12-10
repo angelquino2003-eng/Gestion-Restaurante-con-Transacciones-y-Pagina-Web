@@ -33,9 +33,9 @@ public class Combo {
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;
 
-    @OneToMany(mappedBy = "combo", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "combo", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ComboProducto> items = new ArrayList<>();
-
+   
     public Combo() {
     }
 

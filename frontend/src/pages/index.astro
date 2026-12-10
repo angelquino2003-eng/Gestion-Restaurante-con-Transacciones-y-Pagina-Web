@@ -1,0 +1,10 @@
+---
+import LayoutPublic from '../layouts/LayoutPublic.astro';
+import Hero from '../components/Hero.astro';
+import PedidoOnline from '../components/PedidoOnline.tsx';
+---
+
+<LayoutPublic title="Carta & Pedidos Web">
+  <Hero />
+  <PedidoOnline client:load />
+</LayoutPublic>

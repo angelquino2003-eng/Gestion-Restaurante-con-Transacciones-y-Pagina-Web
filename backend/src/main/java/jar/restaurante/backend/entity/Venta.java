@@ -74,6 +74,9 @@ public class Venta {
     @Column(name = "motivo_cancelacion", length = 150)
     private String motivoCancelacion;
 
+    @Column(name = "tasa_igv", insertable = false, updatable = false, precision = 5, scale = 2)
+    private BigDecimal tasaIgv;
+
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<DetalleVenta> detalles = new ArrayList<>();
 
@@ -174,6 +177,10 @@ public class Venta {
 
     public BigDecimal getIgv() {
         return igv;
+    }
+
+    public BigDecimal getTasaIgv() {
+        return tasaIgv;
     }
 
     public BigDecimal getTotal() {

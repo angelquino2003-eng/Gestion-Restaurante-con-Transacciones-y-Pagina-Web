@@ -1,7 +1,3 @@
--- ============================================================================
--- Proyecto: Sistema de Gestion de Restaurante (Backend Spring Boot + MySQL)
--- Base de datos: restaurante_ventas_v2
--- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS `restaurante_ventas_v2`
   DEFAULT CHARACTER SET utf8mb4
@@ -15,13 +11,6 @@ SET TIME_ZONE='+00:00';
 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
 
--- ============================================================================
--- 01. ESQUEMA DE TABLAS (22 TABLAS)
--- ============================================================================
-
--- ----------------------------------------------------------------------------
--- Tabla: `bitacora`
--- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `bitacora`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -40,9 +29,7 @@ CREATE TABLE `bitacora` (
   CONSTRAINT `fk_bitacora_venta` FOREIGN KEY (`id_venta`) REFERENCES `venta` (`id_venta`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `caja`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `caja`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -66,9 +53,7 @@ CREATE TABLE `caja` (
   CONSTRAINT `chk_caja_monto_inicial` CHECK ((`monto_inicial` >= 0))
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `carrito_compras`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `carrito_compras`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -83,9 +68,7 @@ CREATE TABLE `carrito_compras` (
   CONSTRAINT `fk_carrito_cliente` FOREIGN KEY (`id_cliente`) REFERENCES `cliente` (`id_cliente`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `categoria`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `categoria`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -97,9 +80,6 @@ CREATE TABLE `categoria` (
   UNIQUE KEY `uq_categoria_nombre` (`nombre`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `cliente`
--- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `cliente`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -124,9 +104,7 @@ CREATE TABLE `cliente` (
   CONSTRAINT `chk_cliente_ruc` CHECK (((`tipo_documento` is null) or (`tipo_documento` <> _utf8mb4'RUC') or regexp_like(`numero_documento`,_utf8mb4'^[0-9]{11}$')))
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `combo`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `combo`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -144,9 +122,7 @@ CREATE TABLE `combo` (
   CONSTRAINT `chk_combo_vigencia` CHECK (((`vigente_desde` is null) or (`vigente_hasta` is null) or (`vigente_hasta` >= `vigente_desde`)))
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `combo_producto`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `combo_producto`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -161,9 +137,7 @@ CREATE TABLE `combo_producto` (
   CONSTRAINT `chk_combo_producto_cant` CHECK ((`cantidad` > 0))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `comprobante`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `comprobante`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -196,9 +170,7 @@ CREATE TABLE `comprobante` (
   CONSTRAINT `chk_comprobante_total` CHECK ((`total` = (`base_imponible` + `igv`)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `delivery`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `delivery`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -226,9 +198,7 @@ CREATE TABLE `delivery` (
   CONSTRAINT `chk_delivery_repartidor` CHECK (((`estado_delivery` in (_utf8mb4'programado',_utf8mb4'fallido')) or (`id_repartidor` is not null)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `detalle_carrito`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `detalle_carrito`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -252,9 +222,7 @@ CREATE TABLE `detalle_carrito` (
   CONSTRAINT `chk_detcarrito_precio` CHECK ((`precio_unitario` > 0))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `detalle_venta`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `detalle_venta`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -279,9 +247,7 @@ CREATE TABLE `detalle_venta` (
   CONSTRAINT `chk_detventa_precio` CHECK ((`precio_unitario` > 0))
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `empleado`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `empleado`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -295,9 +261,7 @@ CREATE TABLE `empleado` (
   PRIMARY KEY (`id_empleado`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `incidente`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `incidente`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -343,9 +307,7 @@ CREATE TABLE `incidente` (
   CONSTRAINT `chk_inc_venta` CHECK (((`tipo` not in (_utf8mb4'cliente_sin_pago',_utf8mb4'delivery_no_entregado')) or (`id_venta` is not null)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `mesa`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `mesa`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -359,9 +321,7 @@ CREATE TABLE `mesa` (
   CONSTRAINT `chk_mesa_capacidad` CHECK ((`capacidad` > 0))
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `metodo_pago`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `metodo_pago`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -374,9 +334,7 @@ CREATE TABLE `metodo_pago` (
   UNIQUE KEY `uq_metodo_pago_nombre` (`nombre`)
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `pago`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `pago`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -409,9 +367,7 @@ CREATE TABLE `pago` (
   CONSTRAINT `chk_pago_revision` CHECK (((`estado` = _utf8mb4'pendiente') or ((`id_empleado` is not null) and (`fecha_revision` is not null))))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `producto`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `producto`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -428,9 +384,7 @@ CREATE TABLE `producto` (
   CONSTRAINT `chk_producto_precio` CHECK ((`precio` > 0))
 ) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `repartidor`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `repartidor`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -443,9 +397,7 @@ CREATE TABLE `repartidor` (
   PRIMARY KEY (`id_repartidor`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `reserva`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `reserva`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -469,9 +421,7 @@ CREATE TABLE `reserva` (
   CONSTRAINT `chk_reserva_personas` CHECK ((`num_personas` > 0))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `serie_comprobante`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `serie_comprobante`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -487,9 +437,7 @@ CREATE TABLE `serie_comprobante` (
   CONSTRAINT `chk_serie_numero` CHECK ((`ultimo_numero` >= 0))
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `usuario`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `usuario`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -514,9 +462,7 @@ CREATE TABLE `usuario` (
   CONSTRAINT `fk_usuario_repartidor` FOREIGN KEY (`id_repartidor`) REFERENCES `repartidor` (`id_repartidor`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ----------------------------------------------------------------------------
--- Tabla: `venta`
--- ----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `venta`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;

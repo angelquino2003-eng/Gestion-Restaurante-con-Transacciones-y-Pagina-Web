@@ -1,5 +1,6 @@
 package jar.restaurante.backend.config;
 
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -17,8 +18,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
-
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -31,22 +30,41 @@ public class SecurityConfig {
             .cors(Customizer.withDefaults())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // Técnicas
+                // Técnicas y autenticación / registro de cliente web
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/error").permitAll()
-
-                // Login
                 .requestMatchers("/api/auth/**").permitAll()
 
-                // Menú: cualquier usuario con sesión
+                // Menú público: cualquier visitante web puede consultar categorías, combos y productos
                 .requestMatchers(HttpMethod.GET,
                         "/api/categorias/**", "/api/combos/**", "/api/productos/**")
-                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "CLIENTE")
+                        .permitAll()
+
+                // Gestión de menú: solo ADMIN o GERENTE pueden crear, editar o cambiar precios/estado
+                .requestMatchers(HttpMethod.POST,
+                        "/api/categorias/**", "/api/combos/**", "/api/productos/**")
+                        .hasAnyRole("ADMIN", "GERENTE")
+                .requestMatchers(HttpMethod.PUT,
+                        "/api/categorias/**", "/api/combos/**", "/api/productos/**")
+                        .hasAnyRole("ADMIN", "GERENTE")
+                .requestMatchers(HttpMethod.PATCH,
+                        "/api/categorias/**", "/api/combos/**", "/api/productos/**")
+                        .hasAnyRole("ADMIN", "GERENTE")
+                .requestMatchers(HttpMethod.DELETE,
+                        "/api/categorias/**", "/api/combos/**", "/api/productos/**")
+                        .hasAnyRole("ADMIN", "GERENTE")
+
                 // Mesas
                 .requestMatchers(HttpMethod.GET, "/api/mesas/**")
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO")
+                .requestMatchers(HttpMethod.PATCH, "/api/mesas/*/estado")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO")
+                .requestMatchers(HttpMethod.POST, "/api/mesas/**")
+                        .hasAnyRole("ADMIN", "GERENTE")
+                .requestMatchers(HttpMethod.PUT, "/api/mesas/**")
+                        .hasAnyRole("ADMIN", "GERENTE")
 
-               // Operación
+                // Operación
                 .requestMatchers(HttpMethod.GET, "/api/operacion/cocina")
                         .hasAnyRole("ADMIN", "GERENTE", "COCINA")
                 .requestMatchers(HttpMethod.PATCH, "/api/operacion/cocina/*/estado")
@@ -54,21 +72,84 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/operacion/pedidos-listos")
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "REPARTIDOR")
 
-                // Ventas (sin COCINA)
+                // Ventas (requiere sesión; el cliente autenticado puede crear su pedido)
                 .requestMatchers(HttpMethod.GET, "/api/ventas/**")
-                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "REPARTIDOR")
-                .requestMatchers(HttpMethod.POST, "/api/ventas")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "REPARTIDOR", "CLIENTE")
+                .requestMatchers(HttpMethod.POST, "/api/ventas/*/detalles")
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO")
+                .requestMatchers(HttpMethod.POST, "/api/ventas")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "CLIENTE")
                 .requestMatchers(HttpMethod.PATCH, "/api/ventas/*/estado")
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "REPARTIDOR")
 
                 // Reportes y auditoría
+                .requestMatchers(HttpMethod.GET, "/api/reportes/operacion-actual")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "COCINA")
                 .requestMatchers(HttpMethod.GET, "/api/reportes/cajas")
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
-                .requestMatchers(HttpMethod.GET, "/api/reportes/ventas-diarias", "/api/reportes/incidentes-abiertos")
-                        .hasAnyRole("ADMIN", "GERENTE")        
+                .requestMatchers(HttpMethod.GET,
+                        "/api/reportes/ventas-diarias",
+                        "/api/reportes/incidentes-abiertos",
+                        "/api/reportes/bitacora",
+                        "/api/reportes/top-vendidos")
+                        .hasAnyRole("ADMIN", "GERENTE")
+                .requestMatchers(HttpMethod.GET, "/api/reportes/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
 
-                // Todo lo que no esté arriba queda bloqueado
+                // Cajas
+                .requestMatchers(HttpMethod.GET, "/api/cajas/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO")
+                .requestMatchers(HttpMethod.POST, "/api/cajas/abrir")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
+                .requestMatchers(HttpMethod.PATCH, "/api/cajas/*/cerrar")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
+
+                // Métodos de pago
+                .requestMatchers(HttpMethod.GET, "/api/metodos-pago/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "CLIENTE")
+
+                // Pagos
+                .requestMatchers(HttpMethod.GET, "/api/pagos/venta/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "REPARTIDOR", "CLIENTE")
+                .requestMatchers(HttpMethod.GET, "/api/pagos/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
+                .requestMatchers(HttpMethod.POST, "/api/pagos")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "CLIENTE")
+                .requestMatchers(HttpMethod.PATCH, "/api/pagos/*/confirmar", "/api/pagos/*/rechazar")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
+                .requestMatchers(HttpMethod.PATCH, "/api/pagos/*/reembolsar")
+                        .hasAnyRole("ADMIN", "GERENTE")
+
+                // Comprobantes
+                .requestMatchers(HttpMethod.GET, "/api/comprobantes/series")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
+                .requestMatchers(HttpMethod.GET, "/api/comprobantes/venta/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "CLIENTE")
+                .requestMatchers(HttpMethod.GET, "/api/comprobantes/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
+                .requestMatchers(HttpMethod.POST, "/api/comprobantes")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
+                .requestMatchers(HttpMethod.PATCH, "/api/comprobantes/*/anular")
+                        .hasAnyRole("ADMIN", "GERENTE")
+
+                // Incidentes
+                .requestMatchers(HttpMethod.GET, "/api/incidentes/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "COCINA", "REPARTIDOR")
+                .requestMatchers(HttpMethod.POST, "/api/incidentes")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "COCINA", "REPARTIDOR")
+                .requestMatchers(HttpMethod.PATCH, "/api/incidentes/*/resolver")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
+
+                // Clientes
+                .requestMatchers(HttpMethod.GET, "/api/clientes/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "REPARTIDOR")
+                .requestMatchers(HttpMethod.POST, "/api/clientes")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO")
+                .requestMatchers(HttpMethod.PUT, "/api/clientes/*")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
+                .requestMatchers(HttpMethod.DELETE, "/api/clientes/*")
+                        .hasAnyRole("ADMIN", "GERENTE")
+
                 .anyRequest().denyAll())
             .oauth2ResourceServer(oauth -> oauth
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
@@ -76,11 +157,9 @@ public class SecurityConfig {
     }
 
     @Bean
-        public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        // Permite cualquier puerto local (React 3000, Vite 5173, Angular 4200, Live Server 5500)
         config.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
-        // Incluye PATCH porque lo usas para cambiar estados en Cocina y Ventas
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setExposedHeaders(List.of("Authorization"));
@@ -89,9 +168,8 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
-        }
+    }
 
-    // Lee el claim "roles" del token y lo convierte en ROLE_ADMIN, ROLE_CAJERA, etc.
     private JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthoritiesClaimName("roles");
@@ -100,8 +178,6 @@ public class SecurityConfig {
         converter.setJwtGrantedAuthoritiesConverter(authorities);
         return converter;
     }
-
-
 
     @Bean
     PasswordEncoder passwordEncoder() {

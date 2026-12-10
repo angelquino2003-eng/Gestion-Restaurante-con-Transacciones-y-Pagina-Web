@@ -1,7 +1,4 @@
--- ============================================================================
--- Proyecto: Sistema de Gestion de Restaurante (Backend Spring Boot + MySQL)
--- Base de datos: restaurante_ventas_v2
--- ============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS `restaurante_ventas_v2`
   DEFAULT CHARACTER SET utf8mb4
@@ -15,13 +12,7 @@ SET TIME_ZONE='+00:00';
 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
 
--- ============================================================================
--- 03. PROCEDIMIENTOS ALMACENADOS
--- ============================================================================
 
--- ----------------------------------------------------------------------------
--- Procedimiento: `sp_cerrar_caja`
--- ----------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS `sp_cerrar_caja`;
 DELIMITER $$
 CREATE PROCEDURE `sp_cerrar_caja`(
@@ -72,9 +63,7 @@ BEGIN
 END$$
 DELIMITER ;
 
--- ----------------------------------------------------------------------------
--- Procedimiento: `sp_emitir_comprobante`
--- ----------------------------------------------------------------------------
+
 DROP PROCEDURE IF EXISTS `sp_emitir_comprobante`;
 DELIMITER $$
 CREATE PROCEDURE `sp_emitir_comprobante`(

@@ -1,7 +1,4 @@
--- ============================================================================
--- Proyecto: Sistema de Gestion de Restaurante (Backend Spring Boot + MySQL)
--- Base de datos: restaurante_ventas_v2
--- ============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS `restaurante_ventas_v2`
   DEFAULT CHARACTER SET utf8mb4
@@ -15,13 +12,7 @@ SET TIME_ZONE='+00:00';
 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
 
--- ============================================================================
--- 04. VISTAS
--- ============================================================================
 
--- ----------------------------------------------------------------------------
--- Vista: `v_incidentes_abiertos`
--- ----------------------------------------------------------------------------
 DROP VIEW IF EXISTS `v_incidentes_abiertos`;
 CREATE OR REPLACE VIEW `v_incidentes_abiertos` AS 
   select 
@@ -40,9 +31,7 @@ CREATE OR REPLACE VIEW `v_incidentes_abiertos` AS
   left join `empleado` `inv` on((`inv`.`id_empleado` = `i`.`id_empleado_involucrado`))) 
   where (`i`.`estado` in ('reportado','en_investigacion'));
 
--- ----------------------------------------------------------------------------
--- Vista: `v_mesas_libres`
--- ----------------------------------------------------------------------------
+
 DROP VIEW IF EXISTS `v_mesas_libres`;
 CREATE OR REPLACE VIEW `v_mesas_libres` AS 
   select 
@@ -52,9 +41,7 @@ CREATE OR REPLACE VIEW `v_mesas_libres` AS
   from `mesa` 
   where (`mesa`.`estado` = 'libre');
 
--- ----------------------------------------------------------------------------
--- Vista: `v_pedidos_cocina`
--- ----------------------------------------------------------------------------
+
 DROP VIEW IF EXISTS v_pedidos_cocina;
 
 CREATE OR REPLACE VIEW v_pedidos_cocina AS
@@ -115,9 +102,7 @@ GROUP BY
     m.numero,
     v.estado,
     v.fecha_venta;
--- ----------------------------------------------------------------------------
--- Vista: v_pedidos_listos
--- ----------------------------------------------------------------------------
+
 DROP VIEW IF EXISTS v_pedidos_listos;
 
 CREATE OR REPLACE VIEW v_pedidos_listos AS
@@ -134,9 +119,7 @@ LEFT JOIN empleado e
     ON e.id_empleado = v.id_empleado
 WHERE v.estado = 'listo';
 
--- ----------------------------------------------------------------------------
--- Vista: v_resumen_caja
--- ----------------------------------------------------------------------------
+
 DROP VIEW IF EXISTS v_resumen_caja;
 
 CREATE OR REPLACE VIEW v_resumen_caja AS
@@ -166,9 +149,7 @@ FROM caja c
 JOIN empleado e
     ON e.id_empleado = c.id_empleado;
 
--- ----------------------------------------------------------------------------
--- Vista: v_ventas_diarias
--- ----------------------------------------------------------------------------
+
 DROP VIEW IF EXISTS v_ventas_diarias;
 
 CREATE OR REPLACE VIEW v_ventas_diarias AS
