@@ -162,7 +162,8 @@ export default function PedidoOnline() {
       return;
     }
 
-    if (!address.trim()) {
+    const direccionLimpia = address.trim();
+    if (!direccionLimpia) {
       setError("Ingresa tu dirección de entrega antes de confirmar el pedido.");
       return;
     }
@@ -178,12 +179,13 @@ export default function PedidoOnline() {
       const venta = await crearVenta({
         tipoVenta: "delivery",
         costoDelivery,
+        direccionEntrega: direccionLimpia,
         detalles,
       });
 
       setCart({});
       setFeedback(
-        `¡Pedido #${venta.idVenta} enviado a cocina! Total: S/ ${Number(venta.total).toFixed(2)} (incluye delivery S/ ${Number(venta.costoDelivery).toFixed(2)}) para "${address.trim()}".`
+        `¡Pedido #${venta.idVenta} enviado a cocina! Total: S/ ${Number(venta.total).toFixed(2)} (incluye delivery S/ ${Number(venta.costoDelivery).toFixed(2)}) para "${venta.direccionEntrega || direccionLimpia}".`
       );
       await cargarMisPedidos();
     } catch (err: any) {
@@ -378,6 +380,11 @@ export default function PedidoOnline() {
                         {v.estado.replace("_", " ")}
                       </span>
                     </div>
+                    {v.direccionEntrega && (
+                      <div style={{ fontSize: "0.8rem", color: "var(--ink)" }}>
+                        <strong>Entrega:</strong> {v.direccionEntrega}
+                      </div>
+                    )}
                     <div style={{ fontSize: "0.82rem", color: "var(--ink-soft)" }}>
                       Ítems: {v.detalles.reduce((s, d) => s + d.cantidad, 0)} · Delivery: S/{" "}
                       {Number(v.costoDelivery).toFixed(2)}

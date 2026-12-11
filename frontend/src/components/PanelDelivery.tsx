@@ -27,6 +27,8 @@ interface ClienteInfo {
   telefono?: string;
   celular?: string;
   direccion?: string;
+  direccionDefault?: string;
+  direccion_default?: string;
   referencia?: string;
 }
 
@@ -74,7 +76,7 @@ export default function PanelDelivery() {
   const [modalIncidenteAbierto, setModalIncidenteAbierto] = useState(false);
   const [ventaIncidenteId, setVentaIncidenteId] = useState<number | null>(null);
 
-  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [autoRefresh] = useState(true);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -128,9 +130,9 @@ export default function PanelDelivery() {
         return limpio;
       });
 
-      // Cargar datos de clientes y estado de pago para pedidos activos
+      // Cargar datos actualizados del cliente para pedidos activos
       const pendientesDespacho = soloDelivery.filter((v) =>
-        ['listo', 'pendiente', 'en_proceso', 'pendiente_pago'].includes(v.estado)
+        ['listo', 'pendiente', 'en_proceso', 'pendiente_pago', 'en_ruta'].includes(v.estado)
       );
 
       const idsClientes = [
@@ -202,6 +204,27 @@ export default function PanelDelivery() {
     return c.nombre || full || `Cliente #${idCliente}`;
   }
 
+  function obtenerTelefonoCliente(cliente?: ClienteInfo): string | undefined {
+    return cliente?.telefono || cliente?.celular || undefined;
+  }
+
+  function obtenerDireccionEnvio(venta: VentaResponseDTO, cliente?: ClienteInfo): string | undefined {
+    const anyVenta = venta as any;
+    const dir =
+      anyVenta?.direccionEntrega ??
+      anyVenta?.direccion_entrega ??
+      cliente?.direccionDefault ??
+      cliente?.direccion_default ??
+      cliente?.direccion;
+    return typeof dir === 'string' && dir.trim() !== '' ? dir.trim() : undefined;
+  }
+
+  function obtenerReferenciaEnvio(venta: VentaResponseDTO, cliente?: ClienteInfo): string | undefined {
+    const anyVenta = venta as any;
+    const ref = anyVenta?.referenciaEntrega ?? anyVenta?.referencia_entrega ?? cliente?.referencia;
+    return typeof ref === 'string' && ref.trim() !== '' ? ref.trim() : undefined;
+  }
+
   function tomarPedido(idVenta: number) {
     setError(null);
     const nuevaAsignacion: AsignacionRuta = {
@@ -268,7 +291,6 @@ export default function PanelDelivery() {
         </div>
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-          
           <button
             type="button"
             onClick={() => abrirModalIncidenteDelivery(null)}
@@ -319,7 +341,7 @@ export default function PanelDelivery() {
         </div>
       )}
 
-      {/* 1. EN RUTA ACTIVA (Pedidos ya tomados por repartidor) */}
+      {/* 1. EN RUTA ACTIVA */}
       {enRutaActiva.length > 0 && (
         <section>
           <h2 style={{ fontFamily: 'var(--font-display)', margin: '0 0 12px', fontSize: '1.25rem', color: '#0369a1' }}>
@@ -333,8 +355,9 @@ export default function PanelDelivery() {
                 ruta.repartidorNombre === miNombreRepartidor ||
                 (miIdEmpleado > 0 && ruta.repartidorId === miIdEmpleado);
               const cliente = v.idCliente ? clientesMap[v.idCliente] : undefined;
-              const telefono = cliente?.telefono || cliente?.celular;
-              const direccion = cliente?.direccion;
+              const telefono = obtenerTelefonoCliente(cliente);
+              const direccion = obtenerDireccionEnvio(v, cliente);
+              const referencia = obtenerReferenciaEnvio(v, cliente);
               const resumenPago = pagosMap[v.idVenta];
               const pagadoConfirmado = resumenPago?.pagadoCompleto === true;
 
@@ -367,7 +390,6 @@ export default function PanelDelivery() {
                     </span>
                   </div>
 
-                  {/* Semáforo de pago web */}
                   <div
                     style={{
                       fontSize: '0.76rem',
@@ -384,7 +406,6 @@ export default function PanelDelivery() {
                       : `PAGO WEB — Total: S/ ${Number(v.total).toFixed(2)} (Verificar confirmación en Caja)`}
                   </div>
 
-                  {/* Datos de contacto y entrega */}
                   <div style={{ background: 'var(--white)', border: '1px solid var(--line)', borderRadius: '4px', padding: '10px', fontSize: '0.83rem', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                     <div>
                       <strong>Cliente:</strong> {nombreCliente(v.idCliente)}
@@ -407,7 +428,7 @@ export default function PanelDelivery() {
                         </a>
                       </div>
                     )}
-                    {direccion && (
+                    {direccion ? (
                       <div>
                         <strong>Dirección:</strong> {direccion}{' '}
                         <a
@@ -419,15 +440,18 @@ export default function PanelDelivery() {
                           [Mapa]
                         </a>
                       </div>
+                    ) : (
+                      <div style={{ color: '#b45309' }}>
+                        <strong>Dirección:</strong> Sin dirección registrada
+                      </div>
                     )}
-                    {cliente?.referencia && (
+                    {referencia && (
                       <div style={{ color: 'var(--ink-soft)' }}>
-                        <strong>Ref:</strong> {cliente.referencia}
+                        <strong>Ref:</strong> {referencia}
                       </div>
                     )}
                   </div>
 
-                  {/* Checklist de bolsa */}
                   <div style={{ fontSize: '0.81rem', color: 'var(--ink)' }}>
                     <strong>Contenido de bolsa:</strong>
                     <ul style={{ margin: '4px 0 0', paddingLeft: '18px' }}>
@@ -504,7 +528,7 @@ export default function PanelDelivery() {
         </section>
       )}
 
-      {/* 2. LISTOS EN PASE (Disponibles para los 3 repartidores) */}
+      {/* 2. LISTOS EN PASE */}
       <section>
         <h2 style={{ fontFamily: 'var(--font-display)', margin: '0 0 12px', fontSize: '1.25rem', color: 'var(--green)' }}>
           Listos en Pase para Recoger ({disponiblesEnPase.length})
@@ -518,6 +542,8 @@ export default function PanelDelivery() {
             {disponiblesEnPase.map((v) => {
               const infoListo = listosCocina.find((l) => l.idVenta === v.idVenta);
               const cliente = v.idCliente ? clientesMap[v.idCliente] : undefined;
+              const direccionPase = obtenerDireccionEnvio(v, cliente);
+              const referenciaPase = obtenerReferenciaEnvio(v, cliente);
               const resumenPago = pagosMap[v.idVenta];
               const pagadoConfirmado = resumenPago?.pagadoCompleto === true;
               const bloqueadoPorPago = resumenPago !== null && !pagadoConfirmado;
@@ -573,9 +599,10 @@ export default function PanelDelivery() {
                       {infoListo?.horaListo &&
                         ` · Salió cocina: ${new Date(infoListo.horaListo).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}`}
                     </div>
-                    {cliente?.direccion && (
-                      <div style={{ marginTop: '2px' }}>
-                        <strong>Destino:</strong> {cliente.direccion}
+                    {direccionPase && (
+                      <div style={{ marginTop: '2px', color: 'var(--ink)' }}>
+                        <strong>Destino:</strong> {direccionPase}
+                        {referenciaPase ? ` (${referenciaPase})` : ''}
                       </div>
                     )}
                   </div>
