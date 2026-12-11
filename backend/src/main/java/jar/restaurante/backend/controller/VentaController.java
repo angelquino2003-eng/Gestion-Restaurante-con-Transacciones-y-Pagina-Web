@@ -225,6 +225,16 @@ public class VentaController {
 
             venta.setIdCliente(idClienteEfectivo);
             venta.setCostoDelivery(costoDelivery);
+
+            String dirEntrega = request.getDireccionEntrega() != null && !request.getDireccionEntrega().isBlank()
+            ? request.getDireccionEntrega().trim()
+            : null;
+            String refEntrega = request.getReferenciaEntrega() != null && !request.getReferenciaEntrega().isBlank()
+                    ? request.getReferenciaEntrega().trim()
+                    : null;
+
+            venta.setDireccionEntrega(dirEntrega);
+            venta.setReferenciaEntrega(refEntrega);
         }
 
         BigDecimal subtotalCalculado = BigDecimal.ZERO;
@@ -592,6 +602,8 @@ public class VentaController {
         dto.setBaseImponible(venta.getBaseImponible());
         dto.setIgv(venta.getIgv());
         dto.setTotal(venta.getTotal());
+        dto.setDireccionEntrega(venta.getDireccionEntrega());
+        dto.setReferenciaEntrega(venta.getReferenciaEntrega());
 
         List<DetalleVentaResponseDTO> detallesDto = new ArrayList<>();
         for (DetalleVenta detalle : venta.getDetalles()) {
