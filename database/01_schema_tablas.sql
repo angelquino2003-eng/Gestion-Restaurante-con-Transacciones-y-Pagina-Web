@@ -487,6 +487,8 @@ CREATE TABLE `venta` (
   `base_imponible` decimal(10,2) GENERATED ALWAYS AS (round((`total` / (1 + (`tasa_igv` / 100))),2)) STORED,
   `igv` decimal(10,2) GENERATED ALWAYS AS ((`total` - `base_imponible`)) STORED,
   `motivo_cancelacion` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `direccion_entrega` varchar(250) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `referencia_entrega` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id_venta`),
   UNIQUE KEY `uq_venta_carrito` (`id_carrito`),
   KEY `idx_venta_fecha` (`fecha_venta`),

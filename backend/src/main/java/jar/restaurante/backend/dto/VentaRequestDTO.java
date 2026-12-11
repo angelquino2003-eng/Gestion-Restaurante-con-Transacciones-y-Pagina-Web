@@ -15,6 +15,8 @@ public class VentaRequestDTO {
     private BigDecimal descuento;
     private String motivoDescuento;
     private BigDecimal costoDelivery;
+    private String direccionEntrega;
+    private String referenciaEntrega;
     private List<DetalleVentaRequestDTO> detalles = new ArrayList<>();
 
     public VentaRequestDTO() {
@@ -98,5 +100,21 @@ public class VentaRequestDTO {
 
     public void setDetalles(List<DetalleVentaRequestDTO> detalles) {
         this.detalles = detalles;
+    }
+
+    public String getDireccionEntrega() {
+        return direccionEntrega;
+    }
+
+    public void setDireccionEntrega(String direccionEntrega) {
+        this.direccionEntrega = direccionEntrega;
+    }
+
+    public String getReferenciaEntrega() {
+        return referenciaEntrega;
+    }
+
+    public void setReferenciaEntrega(String referenciaEntrega) {
+        this.referenciaEntrega = referenciaEntrega;
     }
 }

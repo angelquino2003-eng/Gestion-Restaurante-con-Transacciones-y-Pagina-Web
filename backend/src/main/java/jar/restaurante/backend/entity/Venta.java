@@ -77,6 +77,14 @@ public class Venta {
     @Column(name = "tasa_igv", insertable = false, updatable = false, precision = 5, scale = 2)
     private BigDecimal tasaIgv;
 
+    @Column(name = "direccion_entrega", length = 250)
+    private String direccionEntrega;
+
+    @Column(name = "referencia_entrega", length = 200)
+    private String referenciaEntrega;
+
+
+
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<DetalleVenta> detalles = new ArrayList<>();
 
@@ -206,6 +214,22 @@ public class Venta {
 
     public void setMotivoCancelacion(String motivoCancelacion) {
     this.motivoCancelacion = motivoCancelacion;
+    }
+
+    public String getDireccionEntrega() {
+    return direccionEntrega;
+    }
+
+    public void setDireccionEntrega(String direccionEntrega) {
+        this.direccionEntrega = direccionEntrega;
+    }
+
+    public String getReferenciaEntrega() {
+        return referenciaEntrega;
+    }
+
+    public void setReferenciaEntrega(String referenciaEntrega) {
+        this.referenciaEntrega = referenciaEntrega;
     }
 
     @Override

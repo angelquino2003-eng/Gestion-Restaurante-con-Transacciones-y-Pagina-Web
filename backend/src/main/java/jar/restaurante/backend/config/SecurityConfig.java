@@ -149,7 +149,14 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "GERENTE", "CAJERA")
                 .requestMatchers(HttpMethod.DELETE, "/api/clientes/*")
                         .hasAnyRole("ADMIN", "GERENTE")
-
+                        
+                // Delivery
+                .requestMatchers(HttpMethod.GET, "/api/deliveries/**", "/api/delivery/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "COCINA", "REPARTIDOR")
+                .requestMatchers(HttpMethod.POST, "/api/deliveries/**", "/api/delivery/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "MESERO", "CLIENTE")
+                .requestMatchers(HttpMethod.PATCH, "/api/deliveries/**", "/api/delivery/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "CAJERA", "REPARTIDOR")
                 .anyRequest().denyAll())
             .oauth2ResourceServer(oauth -> oauth
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));

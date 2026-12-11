@@ -93,6 +93,8 @@ export interface VentaRequest {
   idCaja?: number;
   idCliente?: number;
   costoDelivery?: number;
+  direccionEntrega?: string | null;
+  referenciaEntrega?: string | null;
   descuento?: number;
   motivoDescuento?: string;
   detalles: DetalleVentaRequest[];
@@ -119,10 +121,36 @@ export interface VentaResponseDTO {
   montoItems: number;
   descuento: number;
   costoDelivery: number;
+  direccionEntrega?: string | null;
+  referenciaEntrega?: string | null;
   baseImponible: number;
   igv: number;
   total: number;
   detalles: DetalleVentaDTO[];
+}
+
+export interface ClienteDTO {
+  idCliente: number;
+  tipoCliente: "natural" | "empresa";
+  nombre: string;
+  tipoDocumento?: string | null;
+  numeroDocumento?: string | null;
+  contacto?: string | null;
+  telefono?: string | null;
+  email?: string | null;
+  direccionDefault?: string | null;
+  fechaRegistro?: string;
+}
+
+export interface ActualizarClienteRequest {
+  tipoCliente?: "natural" | "empresa";
+  nombre?: string;
+  tipoDocumento?: string | null;
+  numeroDocumento?: string | null;
+  contacto?: string | null;
+  telefono?: string | null;
+  email?: string | null;
+  direccionDefault?: string | null;
 }
 
 export interface CajaDTO {
@@ -381,6 +409,18 @@ export async function registerCliente(payload: RegisterClienteRequest): Promise<
     saveSession(data);
   }
   return data;
+}
+
+// --- Clientes ---
+export function getClientePorId(idCliente: number) {
+  return request<ClienteDTO>(`/clientes/${idCliente}`);
+}
+
+export function actualizarCliente(idCliente: number, payload: ActualizarClienteRequest) {
+  return request<ClienteDTO>(`/clientes/${idCliente}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
 }
 
 // --- Catálogo & Mesas ---

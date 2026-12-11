@@ -22,6 +22,8 @@ public class VentaResponseDTO {
     private BigDecimal baseImponible;
     private BigDecimal igv;
     private BigDecimal total;
+     private String direccionEntrega;
+    private String referenciaEntrega;
     private List<DetalleVentaResponseDTO> detalles = new ArrayList<>();
 
     public VentaResponseDTO() {
@@ -153,5 +155,21 @@ public class VentaResponseDTO {
 
     public void setDetalles(List<DetalleVentaResponseDTO> detalles) {
         this.detalles = detalles;
+    }
+
+    public String getDireccionEntrega() {
+        return direccionEntrega;
+    }
+
+    public void setDireccionEntrega(String direccionEntrega) {
+        this.direccionEntrega = direccionEntrega;
+    }
+
+    public String getReferenciaEntrega() {
+        return referenciaEntrega;
+    }
+
+    public void setReferenciaEntrega(String referenciaEntrega) {
+        this.referenciaEntrega = referenciaEntrega;
     }
 }
